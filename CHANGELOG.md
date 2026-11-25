@@ -19,6 +19,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **A METAR with a mistyped altimeter setting no longer stores a wrong sea level pressure.** When
+  the sea level pressure and the QNH of a report were more than 20 hPa apart, the QNH was always
+  taken. One installation stored 1015.3 hPa for NZFX from two reports with `A2998 ... SLP810`
+  while the stations next to it read 981 hPa: the altimeter setting was the wrong one. The QNH is
+  now used only when the two are about 100 hPa apart, which is the wrongly decoded `SLP` group;
+  for any other gap the pressure of that report is not stored.
 - **A call budget or rate limit no longer lengthens the retry after a later error.** A run skipped
   for the Open-Meteo or Windy daily budget, or for an HTTP 429, counted as a failure in a row, so the
   first real error after it waited 2^n minutes instead of one. One installation showed two failures

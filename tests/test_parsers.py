@@ -513,6 +513,14 @@ def test_metar_uses_qnh_when_the_decoded_sea_level_pressure_is_far_from_it():
     assert [r.value for r in rows if r.variable == "sea_level_pressure"] == [956.1, 955.5]
 
 
+def test_metar_drops_the_pressure_when_the_altimeter_setting_is_the_wrong_one():
+    typo = _metar_report(-11, -15, altim=1015.3) | {"icaoId": "NZFX", "slp": 981.0}
+    sound = _metar_report(-11, -16, altim=981.5) | {"icaoId": "NZFX", "obsTime": 1793930400, "slp": 980.7}
+    rows = metar.parse_reports([typo, sound])
+    assert [r.value for r in rows if r.variable == "sea_level_pressure"] == [980.7]
+    assert sorted(r.value for r in rows if r.variable == "air_temperature") == [-11.0, -11.0]
+
+
 def test_woa_csv_and_deep_fill():
     text = (
         'time,alt[unit="meters"],station,latitude[unit="degrees_north"],longitude[unit="degrees_east"],s_an[unit="1"]\n'
