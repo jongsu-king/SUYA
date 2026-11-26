@@ -440,7 +440,7 @@ and a desktop copy must not share one database at the same time.
 ```
 
 - **Engine**: one `asyncio` loop per source. On failure it retries after 1 minute, doubling each time but never beyond the normal interval;
-  on HTTP 429 or budget exhaustion it pauses for at least an hour. The next run time is persisted, so a restart does not hammer the servers.
+  on HTTP 429 or budget exhaustion it pauses for at least an hour, or until the Open-Meteo budget resets at 00:00 UTC when that comes first. The next run time is persisted, so a restart does not hammer the servers.
 - **Polite client**: 2–4 concurrent connections per host, 20 s connect / 60–300 s read timeouts, three attempts with back-off, an identifying
   User-Agent (`suya/<version> (…github.com/jongsu-king/SUYA)`).
 - **HYCOM** is read through OPeNDAP `.ascii` subsets. The `tds` host returns 500 for some requests, so `ncss` is tried first.

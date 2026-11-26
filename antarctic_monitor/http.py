@@ -40,7 +40,12 @@ class Unreachable(FetchError):
 
 
 class RateLimited(FetchError):
-    """호출 한도에 걸렸습니다. 재시도하지 않고 다음 주기로 넘깁니다."""
+    """호출 한도에 걸렸습니다. 재시도하지 않고 다음 주기로 넘깁니다.
+
+    ``retry_after``는 한도가 풀릴 때까지 남은 초입니다. 모르면 None입니다.
+    """
+
+    retry_after: float | None = None
 
 
 class NoData(FetchError):

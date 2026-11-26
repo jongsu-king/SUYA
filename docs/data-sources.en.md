@@ -64,7 +64,7 @@ Sources in parentheses are not scheduled; they are called only when a point is i
 - Last 30 days (end date two days ago). Reanalysis, 1–5 days behind.
 
 ### 2-6. Budget
-- The free tier allows 10,000 calls per day (one point = one call). `MONITOR_OPENMETEO_DAILY_BUDGET` (default 9,000) is counted per day in the `kv` table; exceeding it raises `BudgetExceeded` (a `RateLimited`) and pauses for an hour. A point query on the air tab costs 3 calls, ERA5 one.
+- The free tier allows 10,000 calls per day (one point = one call). `MONITOR_OPENMETEO_DAILY_BUDGET` (default 9,000) is counted per day in the `kv` table; exceeding it raises `BudgetExceeded` (a `RateLimited`) and pauses for at least an hour, or until one minute after 00:00 UTC when that comes first. A point query on the air tab costs 3 calls, ERA5 one.
 - Terms: CC BY 4.0, free for non-commercial use, attribution "Weather data by Open-Meteo.com" required.
 
 ## 3. ERDDAP — OISST, SMOS, SMAP, MUR

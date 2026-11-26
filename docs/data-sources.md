@@ -62,7 +62,7 @@ SUYA가 호출하는 모든 원격 서비스, 정확한 요청 형태, 받아 �
 - 최근 30일(종료일은 2일 전) 일별 기온. 재분석이라 1~5일 지연됩니다.
 
 ### 2-6. 예산
-- 무료 한도는 하루 10,000 호출(지점 하나 = 1 호출)입니다. `MONITOR_OPENMETEO_DAILY_BUDGET`(기본 9,000)을 DB의 `kv` 표에서 날짜별로 세고, 넘으면 `BudgetExceeded`(RateLimited)로 1시간 쉽니다. 지점 조회(기온 탭)는 3 호출, ERA5는 1 호출을 씁니다.
+- 무료 한도는 하루 10,000 호출(지점 하나 = 1 호출)입니다. `MONITOR_OPENMETEO_DAILY_BUDGET`(기본 9,000)을 DB의 `kv` 표에서 날짜별로 세고, 넘으면 `BudgetExceeded`(RateLimited)로 1시간 이상 쉽니다. 예산이 풀리는 UTC 자정이 먼저 오면 그 1분 뒤에 다시 합니다. 지점 조회(기온 탭)는 3 호출, ERA5는 1 호출을 씁니다.
 - 이용 조건: CC BY 4.0, 비상업적 무료. 결과물에 "Weather data by Open-Meteo.com" 표기가 필요합니다.
 
 ## 3. ERDDAP — OISST, SMOS, SMAP, MUR

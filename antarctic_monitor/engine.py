@@ -2,7 +2,7 @@
 
 - 재시작해도 저장된 next_run을 지켜서 원천 서버를 불필요하게 다시 치지 않습니다.
 - 실패하면 지수적으로 빨리 재시도하되 정해진 주기를 넘기지 않습니다.
-- 호출 한도에 걸리면 최소 1시간 쉽니다.
+- 호출 한도에 걸리면 최소 1시간 쉽니다. 하루 예산이 모자라 건너뛴 실행은 예산이 풀리는 UTC 자정 직후에 다시 합니다.
 - 서버에 닿지 못한 실패는 5분 안에 다시 시도하고, 한 소스가 다시 받아 오면 같은 이유로 쉬던 소스를 바로 깨웁니다.
 - 실패하던 소스가 다시 받아 오면 로그에 남깁니다.
 - 저장소가 기록을 받지 못해도 수집 루프는 멈추지 않습니다.
@@ -259,6 +259,8 @@ class Engine:
                 status = "rate_limited"
                 result.message = str(exc)
                 delay = max(interval, RATE_LIMIT_DELAY)
+                if exc.retry_after is not None:
+                    delay = min(delay, exc.retry_after)
             except Exception as exc:
                 status = "error"
                 unreachable = isinstance(exc, Unreachable)

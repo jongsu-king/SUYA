@@ -869,6 +869,20 @@ async def test_engine_rate_limit_does_not_lengthen_the_error_backoff(store, monk
     await engine.ctx.fetcher.aclose()
 
 
+async def test_engine_retries_a_budget_skip_when_the_utc_day_turns(store, monkeypatch):
+    monkeypatch.setattr(openmeteo, "utcnow", lambda: datetime(2030, 1, 2, 22, 11, 30, tzinfo=timezone.utc))
+
+    async def job(ctx):
+        consume_budget(ctx, 6301, reserve=0.3)
+
+    engine, _ = _engine(store, monkeypatch, job, interval=10800)
+    assert await engine.run_once("fake") == 6570.0
+    assert store.source_states()["fake"]["last_status"] == "rate_limited"
+    monkeypatch.setattr(openmeteo, "utcnow", lambda: datetime(2030, 1, 2, 3, 0, tzinfo=timezone.utc))
+    assert await engine.run_once("fake") == 10800.0
+    await engine.ctx.fetcher.aclose()
+
+
 async def test_engine_backlog_runs_again_soon(store, monkeypatch):
     async def job(ctx):
         return CollectResult(rows=1, backlog=True)

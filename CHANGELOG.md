@@ -8,6 +8,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- **A run skipped for the Open-Meteo call budget is tried again when the budget resets.** The
+  budget resets at 00:00 UTC, but a skipped run waited its whole interval. One installation
+  skipped the temperature map at 22:11 UTC and tried again at 01:11 UTC, 71 minutes after the
+  budget was free again, with a map that was nine hours old by then. The next try now comes one
+  minute after 00:00 UTC when that is sooner than the interval. The budget and its reserve are
+  unchanged.
 - **The daily clean-up removes call budget counters older than 30 days.** Every day left one
   `openmeteo_budget:<date>` row (and one `windy_budget:<date>` row with a Windy key) in the `kv`
   table for good. The counters of the last 30 days stay for looking back at the usage.

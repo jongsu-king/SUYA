@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 from contextlib import contextmanager
+from datetime import datetime, time, timedelta
 
 from ..db import Measurement, utcnow
 from ..gridutil import grid_from_triples
@@ -42,10 +43,18 @@ GRID_LATS = [-87.5 + 2.5 * i for i in range(16)]
 GRID_LONS = [-180.0 + 10.0 * i for i in range(36)]
 GRID_CHUNK = 100
 GRID_CHUNK_DELAY = 5.0
+BUDGET_RESET_SLACK = 60.0
 
 
 class BudgetExceeded(RateLimited):
     """오늘 쓸 수 있는 호출 예산을 다 썼습니다."""
+
+
+def budget_reset_delay() -> float:
+    """예산이 풀리는 다음 UTC 자정까지 남은 초. 자정 바로 앞뒤의 시계 차이를 피하려고 1분을 더합니다."""
+    now = utcnow()
+    midnight = datetime.combine(now.date() + timedelta(days=1), time(), tzinfo=now.tzinfo)
+    return (midnight - now).total_seconds() + BUDGET_RESET_SLACK
 
 
 def budget_key() -> str:
@@ -59,14 +68,15 @@ def consume_budget(ctx: Context, calls: int, reserve: float = 0.0) -> None:
     used = int(ctx.store.kv_get(key) or 0)
     limit = ctx.settings.openmeteo_daily_budget
     if used + calls > limit * (1.0 - reserve):
+        text = msg("Open-Meteo 오늘 호출 예산 부족 ({used}/{limit} 사용, {calls}호출 필요)", used=used, limit=limit, calls=calls)
         if reserve:
-            raise BudgetExceeded(
-                msg(
-                    "Open-Meteo 오늘 호출 예산 부족 ({used}/{cap} 사용, {calls}호출 필요, 전체 {limit} 중 {percent}%는 다른 수집용 예비)",
-                    used=used, cap=round(limit * (1.0 - reserve)), calls=calls, limit=limit, percent=round(reserve * 100),
-                )
+            text = msg(
+                "Open-Meteo 오늘 호출 예산 부족 ({used}/{cap} 사용, {calls}호출 필요, 전체 {limit} 중 {percent}%는 다른 수집용 예비)",
+                used=used, cap=round(limit * (1.0 - reserve)), calls=calls, limit=limit, percent=round(reserve * 100),
             )
-        raise BudgetExceeded(msg("Open-Meteo 오늘 호출 예산 부족 ({used}/{limit} 사용, {calls}호출 필요)", used=used, limit=limit, calls=calls))
+        error = BudgetExceeded(text)
+        error.retry_after = budget_reset_delay()
+        raise error
     ctx.store.kv_set(key, str(used + calls))
 
 
