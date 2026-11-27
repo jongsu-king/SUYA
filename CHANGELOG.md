@@ -25,6 +25,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **OSMC drops profiling floats and checks drifters also when their type ends in "(GENERIC)".**
+  The server sends `PROFILING FLOATS AND GLIDERS (GENERIC)` and `DRIFTING BUOYS (GENERIC)` beside
+  the plain names, and the request filter, the float check and the stuck-drifter check matched
+  only the plain names. One installation stored 2,018 depth values from float 7900717, which Argo
+  already covers, and a buoy that mixed both names had the hours with the generic name left out
+  of the stuck check. Rows stored before this change stay in the database.
 - **A METAR with a mistyped altimeter setting no longer stores a wrong sea level pressure.** When
   the sea level pressure and the QNH of a report were more than 20 hPa apart, the QNH was always
   taken. One installation stored 1015.3 hPa for NZFX from two reports with `A2998 ... SLP810`

@@ -130,7 +130,7 @@ Sources in parentheses are not scheduled; they are called only when a point is i
 ## 7. OSMC — real-time in situ reports from the GTS
 
 - Dataset `OSMC_30day` at osmc.noaa.gov (tabledap, CSV): the last 30 days of in situ reports that reached the Global Telecommunication System (GTS), gathered by NOAA's Observing System Monitoring Center. The dataset metadata states CC0 1.0.
-- Platforms: drifting buoys, ice buoys, ships, uncrewed surface vehicles and tagged animals (such as seals carrying sensors). `PROFILING FLOATS AND GLIDERS` is left out of the request because Argo (section 5) covers it.
+- Platforms: drifting buoys, ice buoys, ships, uncrewed surface vehicles and tagged animals (such as seals carrying sensors). `PROFILING FLOATS AND GLIDERS` is left out of the request because Argo (section 5) covers it, and `PROFILING FLOATS AND GLIDERS (GENERIC)`, which the server filter lets through, is dropped after download. The stuck-drifter check treats `DRIFTING BUOYS (GENERIC)` as the same type.
 - Values: surface `sst` (°C) and `sss` (PSU); `observation_depth` (m) with `ztmp` and `zsal`; weather `atmp`, `dewpoint` (°C) and `slp` (hPa).
 - Request: four queries, one after another, each with the common constraints `latitude<=-50&time>=now-<N>days&platform_type!="PROFILING FLOATS AND GLIDERS"`. One collection takes about 50 s.
 

@@ -64,10 +64,15 @@ PLATFORM_LABEL = {
 }
 
 
+def base_kind(kind: str | None) -> str:
+    """플랫폼 종류에서 ' (GENERIC)'을 뗍니다. 같은 부이가 두 이름을 섞어 보내기도 합니다."""
+    return (kind or "").strip().removesuffix(" (GENERIC)")
+
+
 def platform_label(kind: str | None) -> str:
     """OSMC 플랫폼 종류의 한국어 이름. 표에 없는 종류는 원래 이름을 그대로 씁니다."""
     name = (kind or "").strip()
-    return PLATFORM_LABEL.get(name.removesuffix(" (GENERIC)"), name)
+    return PLATFORM_LABEL.get(base_kind(name), name)
 
 
 def query_url(columns: str, floor: str, thin: str, days: int) -> str:
@@ -91,7 +96,7 @@ def read_reports(text: str, latest: str | None = None) -> list[dict]:
         kind = (row.get("platform_type") or "").strip()
         when = to_iso_utc(row.get("time") or "")
         lat, lon = finite(row.get("latitude")), finite(row.get("longitude"))
-        if not code or kind == FLOATS or not TIME_FORMAT.fullmatch(when):
+        if not code or base_kind(kind) == FLOATS or not TIME_FORMAT.fullmatch(when):
             continue
         if lat is None or lon is None or not -90.0 <= lat <= LAT_MAX or not -180.0 <= lon <= 180.0:
             continue
@@ -109,7 +114,7 @@ def stuck_hours(reports: list[dict]) -> dict[str, set[str]]:
     """
     tracks: dict[str, dict[str, tuple[float, float]]] = defaultdict(dict)
     for report in reports:
-        if report["kind"] == DRIFTER:
+        if base_kind(report["kind"]) == DRIFTER:
             tracks[report["code"]].setdefault(report["when"][:13], (report["lat"], report["lon"]))
     stuck = {}
     for code, track in tracks.items():

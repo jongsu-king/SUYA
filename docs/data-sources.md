@@ -128,7 +128,7 @@ SUYA가 호출하는 모든 원격 서비스, 정확한 요청 형태, 받아 �
 ## 7. OSMC — GTS로 들어온 실시간 현장 관측
 
 - 데이터셋 `OSMC_30day` @ osmc.noaa.gov (tabledap, CSV). NOAA OSMC(Observing System Monitoring Center)가 세계기상통신망(GTS)으로 들어온 현장 보고를 최근 30일치 모아 둔 표입니다. 메타데이터의 라이선스는 CC0 1.0입니다.
-- 받는 플랫폼: 표류 부이, 해빙 부이, 선박, 무인 수상정, 계측 동물(센서를 단 물범 등). `PROFILING FLOATS AND GLIDERS`는 Argo(5절)와 겹치므로 요청에서 뺍니다.
+- 받는 플랫폼: 표류 부이, 해빙 부이, 선박, 무인 수상정, 계측 동물(센서를 단 물범 등). `PROFILING FLOATS AND GLIDERS`는 Argo(5절)와 겹치므로 요청에서 빼고, 서버 조건에 걸리지 않는 `PROFILING FLOATS AND GLIDERS (GENERIC)`는 받은 뒤 버립니다. 멈춘 표류 부이 검사도 `DRIFTING BUOYS (GENERIC)`를 같은 종류로 봅니다.
 - 받는 값: 표층 `sst`(°C)·`sss`(PSU), 수심별 `observation_depth`(m)·`ztmp`·`zsal`, 기상 `atmp`·`dewpoint`(°C)·`slp`(hPa).
 - 요청: 공통 조건 `latitude<=-50&time>=now-<N>days&platform_type!="PROFILING FLOATS AND GLIDERS"`에 아래 넷을 차례로 붙여 보냅니다. 한 번 수집에 약 50초 걸립니다.
 

@@ -162,6 +162,21 @@ def test_a_drifting_buoy_that_stopped_moving_loses_its_sea_values():
     assert Counter(row.dataset for row in osmc.build_rows(reports, stuck)) == {"2802072": 11, "2802073": 12, "VMIC": 12}
 
 
+def test_generic_platform_types_count_as_floats_and_drifters():
+    """2026-11-26 앱 DB에 'PROFILING FLOATS AND GLIDERS (GENERIC)' 플로트 7900717의 층별 값 2,018행이 들어온 일에서 왔습니다."""
+    floats = SST_HEAD + "7900717,PROFILING FLOATS AND GLIDERS (GENERIC),2026-11-23T00:56:00Z,-54.29,10.0,1.0\n"
+    assert osmc.read_reports(floats) == []
+    mixed = "".join(
+        f"1801992,{'DRIFTING BUOYS (GENERIC)' if hour % 3 == 0 else 'DRIFTING BUOYS'},"
+        f"2026-10-20T{hour:02d}:30:00Z,-62.00000,-58.00000,1.5\n"
+        for hour in range(12)
+    )
+    reports = osmc.read_reports(SST_HEAD + mixed + _hourly("1801993", "DRIFTING BUOYS (GENERIC)", 12))
+    stuck = osmc.stuck_hours(reports)
+    assert set(stuck) == {"1801992", "1801993"} and len(stuck["1801992"]) == 12
+    assert osmc.build_rows(reports, stuck) == []
+
+
 def test_only_the_hours_a_drifter_stood_still_are_dropped():
     moving = "".join(
         f"2802071,DRIFTING BUOYS,2026-10-20T{hour:02d}:30:00Z,{-62.5 - 0.1 * hour:.5f},-58.00000,1.5\n" for hour in (12, 13)
