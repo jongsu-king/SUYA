@@ -25,6 +25,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **A JSON answer that cannot be read is reported with the name of its server.** An empty or
+  broken body from a server that should send JSON was stored as a bare Python error. One
+  installation recorded a METAR run as "JSONDecodeError: Expecting value: line 1 column 1
+  (char 0)", with no hint which request had failed. The run now says
+  "aviationweather.gov: the answer could not be read as JSON", in Korean or English.
 - **OSMC drops profiling floats and checks drifters also when their type ends in "(GENERIC)".**
   The server sends `PROFILING FLOATS AND GLIDERS (GENERIC)` and `DRIFTING BUOYS (GENERIC)` beside
   the plain names, and the request filter, the float check and the stuck-drifter check matched

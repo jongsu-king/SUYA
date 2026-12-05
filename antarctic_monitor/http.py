@@ -11,6 +11,7 @@ from urllib.parse import urlparse
 import httpx
 
 from . import __version__
+from .i18n import msg
 
 log = logging.getLogger(__name__)
 
@@ -135,7 +136,10 @@ class Fetcher:
         response = await self.request("GET", url, params=params, timeout=timeout, interactive=interactive)
         if response.status_code >= 400:
             raise FetchError(f"HTTP {response.status_code}: {_short_body(response)}")
-        return response.json()
+        try:
+            return response.json()
+        except ValueError as exc:
+            raise FetchError(msg("{host}: 답을 JSON으로 읽을 수 없습니다", host=urlparse(url).netloc)) from exc
 
     async def download(
         self, url: str, path, *, timeout: float = 900.0, progress=None, interactive: bool = True, resume: bool = False

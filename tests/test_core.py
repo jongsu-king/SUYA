@@ -419,6 +419,20 @@ async def test_interactive_requests_do_not_queue_behind_collection():
     await fetcher.aclose()
 
 
+async def test_get_json_names_the_server_when_the_answer_is_not_json():
+    """2026-12-03T17:33Z METAR 실행이 서버 이름 없이 "JSONDecodeError: Expecting value"로만 기록됐습니다."""
+    fetcher = Fetcher(httpx.AsyncClient(transport=httpx.MockTransport(lambda r: httpx.Response(200, text=""))), backoff=0.0)
+    with pytest.raises(FetchError) as caught:
+        await fetcher.get_json("https://aviationweather.test/api/data/metar")
+    await fetcher.aclose()
+    assert not isinstance(caught.value, Unreachable)
+    set_language("en")
+    try:
+        assert render(failure_message(caught.value)) == "aviationweather.test: the answer could not be read as JSON"
+    finally:
+        set_language("ko")
+
+
 async def test_point_lookup_guard_reports_timeout():
     errors: list[dict] = []
     assert await pointquery._guard("HYCOM", asyncio.sleep(5), errors, timeout=0.05) is None

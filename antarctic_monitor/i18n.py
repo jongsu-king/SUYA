@@ -396,6 +396,7 @@ EN: dict[str, str] = {
     "혼합층 깊이 (10 m 기준 수온에서 0.2 °C 차): {items}": "Mixed-layer depth (0.2 °C from the 10 m temperature): {items}",
     "이 설치본은 스스로 업데이트할 수 없습니다. 새 버전 {version}의 내려받기 페이지를 열까요?": "This installation cannot update itself. Open the download page for version {version}?",
     "GitHub의 답을 읽을 수 없습니다": "GitHub's answer could not be read",
+    "{host}: 답을 JSON으로 읽을 수 없습니다": "{host}: the answer could not be read as JSON",
     "릴리스의 SHA-256 목록에서 이 파일을 찾을 수 없습니다": "The release's SHA-256 list has no entry for this file",
     "실행 중인 프로그램의 .app 폴더를 찾을 수 없습니다": "The .app folder of the running program could not be found",
     "프로그램이 응용 프로그램 폴더 밖에서 임시로 실행되고 있습니다. 응용 프로그램 폴더로 옮긴 뒤 다시 여세요":
