@@ -433,6 +433,13 @@ async def test_get_json_names_the_server_when_the_answer_is_not_json():
         set_language("ko")
 
 
+async def test_get_json_reads_no_content_as_no_data():
+    """aviationweather.gov는 해당 관측이 없으면 HTTP 204와 빈 본문을 줍니다(2026-12-06 확인). 실패가 아닙니다."""
+    fetcher = Fetcher(httpx.AsyncClient(transport=httpx.MockTransport(lambda r: httpx.Response(204))), backoff=0.0)
+    assert await fetcher.get_json("https://aviationweather.test/api/data/metar") is None
+    await fetcher.aclose()
+
+
 async def test_point_lookup_guard_reports_timeout():
     errors: list[dict] = []
     assert await pointquery._guard("HYCOM", asyncio.sleep(5), errors, timeout=0.05) is None

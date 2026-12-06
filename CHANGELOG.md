@@ -25,6 +25,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **An HTTP 204 answer is read as no data, not as a failure.** aviationweather.gov answers a
+  METAR request with no reports with HTTP 204 and an empty body. That body was read as broken JSON
+  and the whole METAR run failed, also dropping the reports of the other request in the same run.
 - **A JSON answer that cannot be read is reported with the name of its server.** An empty or
   broken body from a server that should send JSON was stored as a bare Python error. One
   installation recorded a METAR run as "JSONDecodeError: Expecting value: line 1 column 1

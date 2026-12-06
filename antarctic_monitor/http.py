@@ -136,6 +136,8 @@ class Fetcher:
         response = await self.request("GET", url, params=params, timeout=timeout, interactive=interactive)
         if response.status_code >= 400:
             raise FetchError(f"HTTP {response.status_code}: {_short_body(response)}")
+        if response.status_code == 204:
+            return None
         try:
             return response.json()
         except ValueError as exc:
