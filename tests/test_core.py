@@ -389,6 +389,34 @@ async def test_fetcher_gives_up_after_retries():
     await fetcher.aclose()
 
 
+async def test_fetcher_keeps_the_reason_of_a_server_error():
+    """osmc.noaa.gov는 2026-12-05부터 프록시 오류 HTML 페이지와 함께 HTTP 500을 줬는데 기록에는 'HTTP 500'만 남았습니다."""
+    page = (
+        '<!DOCTYPE HTML PUBLIC "-//IETF//DTD HTML 2.0//EN">\n<html><head>\n<title>500 Proxy Error</title>\n'
+        "</head><body><h1>Proxy Error</h1>The proxy server could not handle the request</body></html>"
+    )
+    proxy = Fetcher(httpx.AsyncClient(transport=httpx.MockTransport(lambda r: httpx.Response(500, text=page))), backoff=0.0)
+    with pytest.raises(FetchError) as caught:
+        await proxy.get_text("https://osmc.test/erddap/tabledap/OSMC_30day.csv")
+    assert str(caught.value) == "osmc.test: HTTP 500: Proxy Error"
+    await proxy.aclose()
+
+    erddap = Fetcher(
+        httpx.AsyncClient(transport=httpx.MockTransport(lambda r: httpx.Response(503, text='Error {\n code=503;\n message="Busy";\n}'))),
+        backoff=0.0,
+    )
+    with pytest.raises(FetchError) as caught:
+        await erddap.get_text("https://erddap.test/x.csv")
+    assert str(caught.value) == 'erddap.test: HTTP 503: Error { code=503; message="Busy"; }'
+    await erddap.aclose()
+
+    empty = Fetcher(httpx.AsyncClient(transport=httpx.MockTransport(lambda r: httpx.Response(502))), backoff=0.0)
+    with pytest.raises(FetchError) as caught:
+        await empty.get_text("https://x.test/")
+    assert str(caught.value) == "x.test: HTTP 502"
+    await empty.aclose()
+
+
 async def test_fetcher_keeps_the_connect_timeout_short_for_long_requests(tmp_path):
     """요청마다 주는 긴 응답 제한이 연결 제한까지 늘리면, 닿지 않는 서버를 포기하는 데 몇 분이 걸립니다."""
     seen = []

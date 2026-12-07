@@ -8,6 +8,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- **A server error keeps the reason the server gave.** After retrying an HTTP 500, 502, 503 or
+  504 answer, the failure only said `HTTP 500`. Since 2026-12-05 the OSMC server has answered
+  every request with a proxy error page, and the log showed `osmc.noaa.gov: HTTP 500` for days
+  without telling a broken proxy from a bad query. The failure now ends with the short reason,
+  such as `osmc.noaa.gov: HTTP 500: Proxy Error`. An HTML error page gives only its title.
 - **A run skipped for the Open-Meteo call budget is tried again when the budget resets.** The
   budget resets at 00:00 UTC, but a skipped run waited its whole interval. One installation
   skipped the temperature map at 22:11 UTC and tried again at 01:11 UTC, 71 minutes after the

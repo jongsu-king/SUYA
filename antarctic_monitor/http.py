@@ -118,7 +118,8 @@ class Fetcher:
                 raise RateLimited(_short_body(response) or "HTTP 429")
             if response.status_code in RETRYABLE_STATUS:
                 reached = True
-                last_error = f"HTTP {response.status_code}"
+                reason = _short_body(response, 120)
+                last_error = f"HTTP {response.status_code}: {reason}" if reason else f"HTTP {response.status_code}"
                 continue
             return response
         failure = FetchError if reached else Unreachable
@@ -185,4 +186,9 @@ def _range_start(response: httpx.Response) -> int | None:
 
 
 def _short_body(response: httpx.Response, limit: int = 200) -> str:
-    return " ".join(response.text.split())[:limit]
+    """오류 응답 본문을 한 줄로 줄입니다. HTML 오류 페이지는 태그 대신 제목만 남기고, 제목 앞의 상태 코드는 뗍니다."""
+    text = " ".join(response.text.split())
+    if text[:1] == "<":
+        title = re.search(r"<title[^>]*>(.*?)</title>", text, re.IGNORECASE | re.DOTALL)
+        text = re.sub(rf"^{response.status_code}\s+", "", title.group(1).strip()) if title else ""
+    return text[:limit]
