@@ -13,7 +13,7 @@ from datetime import datetime, timedelta, timezone
 from urllib.parse import quote
 
 from ..db import Measurement, iso, utcnow
-from ..http import FetchError
+from ..http import FetchError, short_body
 from ..i18n import msg
 from .argo import VALID_SALT, VALID_TEMP, _no_results, parse_csv
 from .base import CollectResult, Context, finite, in_range, to_iso_utc
@@ -210,7 +210,7 @@ async def collect(ctx: Context) -> CollectResult:
         if _no_results(response):
             continue
         if response.status_code >= 400:
-            raise FetchError(f"OSMC HTTP {response.status_code}: {' '.join(response.text.split())[:160]}")
+            raise FetchError(f"OSMC HTTP {response.status_code}: {short_body(response, 160)}")
         reports += read_reports(response.text, latest)
     stuck = stuck_hours(reports)
     rows = build_rows(reports, stuck)

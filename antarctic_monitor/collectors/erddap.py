@@ -8,7 +8,7 @@ from urllib.parse import quote
 
 from ..db import Measurement
 from ..gridutil import Grid, grid_from_triples, sample_nearest
-from ..http import FetchError, Fetcher, NoData, RateLimited
+from ..http import FetchError, Fetcher, NoData, RateLimited, short_body
 from ..i18n import join, msg
 from ..locations import OCEAN_LOCATIONS
 from .base import CollectResult, Context, finite, to_iso_utc
@@ -117,7 +117,7 @@ async def fetch_rows(fetcher: Fetcher, url: str, timeout: float = 90.0) -> list[
         lowered = text.lower()
         if "no matching results" in lowered or "outside of the variable" in lowered:
             raise NoData(msg("해당 조건의 데이터가 없습니다"))
-        raise FetchError(f"ERDDAP HTTP {response.status_code}: {' '.join(text.split())[:180]}")
+        raise FetchError(f"ERDDAP HTTP {response.status_code}: {short_body(response, 180)}")
     return parse_table(response.json())
 
 

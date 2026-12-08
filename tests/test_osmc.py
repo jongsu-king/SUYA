@@ -438,3 +438,26 @@ async def test_point_query_lists_osmc_for_comparison_without_storing_it_again(tm
     ]
     await fetcher.aclose()
     store.close()
+
+
+TOMCAT_404 = (
+    '<!doctype html><html lang="en"><head><title>HTTP Status 404 – Not Found</title>'
+    '<style type="text/css">body {font-family:Tahoma,Arial,sans-serif;}</style></head>'
+    "<body><h1>HTTP Status 404 – Not Found</h1></body></html>"
+)
+
+
+async def test_erddap_failures_keep_the_title_of_an_html_error_page(tmp_path):
+    """2026-12-07T22:46Z OSMC 실패가 HTML 오류 페이지의 태그를 그대로 기록했습니다. 제목만 남아야 합니다."""
+    from antarctic_monitor.collectors import argo, erddap, gosud
+
+    store = Store(tmp_path / "t.db")
+    fetcher, _ = _fetcher(lambda request: httpx.Response(404, text=TOMCAT_404))
+    ctx = Context(store, fetcher, Settings())
+    for run in (lambda: osmc.collect(ctx), lambda: gosud.collect(ctx), lambda: erddap.fetch_rows(fetcher, "https://x.test/a.json")):
+        with pytest.raises(FetchError) as caught:
+            await run()
+        assert str(caught.value).endswith("HTTP 404: HTTP Status 404 – Not Found"), str(caught.value)
+    assert str(argo._failure(httpx.Response(404, text=TOMCAT_404))) == "Argo HTTP 404: HTTP Status 404 – Not Found"
+    await fetcher.aclose()
+    store.close()

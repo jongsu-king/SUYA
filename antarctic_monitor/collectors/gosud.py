@@ -5,7 +5,7 @@ from __future__ import annotations
 from urllib.parse import quote
 
 from ..db import Measurement
-from ..http import FetchError
+from ..http import FetchError, short_body
 from ..i18n import msg
 from .argo import VALID_SALT, VALID_TEMP, _no_results, parse_csv
 from .base import CollectResult, Context, finite, to_iso_utc
@@ -56,7 +56,7 @@ async def collect(ctx: Context) -> CollectResult:
     if _no_results(response):
         return CollectResult(message=msg("최근 30일 이 해역의 선박 관측 없음"))
     if response.status_code >= 400:
-        raise FetchError(f"GOSUD HTTP {response.status_code}: {' '.join(response.text.split())[:160]}")
+        raise FetchError(f"GOSUD HTTP {response.status_code}: {short_body(response, 160)}")
     rows = parse_rows(response.text)
     saved = ctx.store.upsert_measurements(rows)
     ships = len({r.dataset for r in rows})

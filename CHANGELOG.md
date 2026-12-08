@@ -30,6 +30,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **An HTML error page from an ERDDAP server is reported by its title.** The OSMC, GOSUD, Argo
+  and ERDDAP grid collectors wrote the first 160 characters of the error page into the log and
+  the run history. A 404 page from the OSMC server on 2026-12-07 was stored as
+  `OSMC HTTP 404: <!doctype html><html lang="en"><head><title>...` with its style sheet. The
+  failure now reads `OSMC HTTP 404: HTTP Status 404 – Not Found`, as other HTTP failures already
+  did.
 - **An HTTP 204 answer is read as no data, not as a failure.** aviationweather.gov answers a
   METAR request with no reports with HTTP 204 and an empty body. That body was read as broken JSON
   and the whole METAR run failed, also dropping the reports of the other request in the same run.

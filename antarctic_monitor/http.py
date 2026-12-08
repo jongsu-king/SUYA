@@ -115,10 +115,10 @@ class Fetcher:
                 last_error = f"{type(exc).__name__}: {exc}" if str(exc) else type(exc).__name__
                 continue
             if response.status_code == 429:
-                raise RateLimited(_short_body(response) or "HTTP 429")
+                raise RateLimited(short_body(response) or "HTTP 429")
             if response.status_code in RETRYABLE_STATUS:
                 reached = True
-                reason = _short_body(response, 120)
+                reason = short_body(response, 120)
                 last_error = f"HTTP {response.status_code}: {reason}" if reason else f"HTTP {response.status_code}"
                 continue
             return response
@@ -130,13 +130,13 @@ class Fetcher:
     ) -> str:
         response = await self.request("GET", url, params=params, timeout=timeout, interactive=interactive)
         if response.status_code >= 400:
-            raise FetchError(f"HTTP {response.status_code}: {_short_body(response)}")
+            raise FetchError(f"HTTP {response.status_code}: {short_body(response)}")
         return response.text
 
     async def get_json(self, url: str, *, params: dict | None = None, timeout: float = 60.0, interactive: bool = False):
         response = await self.request("GET", url, params=params, timeout=timeout, interactive=interactive)
         if response.status_code >= 400:
-            raise FetchError(f"HTTP {response.status_code}: {_short_body(response)}")
+            raise FetchError(f"HTTP {response.status_code}: {short_body(response)}")
         if response.status_code == 204:
             return None
         try:
@@ -185,7 +185,7 @@ def _range_start(response: httpx.Response) -> int | None:
     return int(found.group(1)) if found else None
 
 
-def _short_body(response: httpx.Response, limit: int = 200) -> str:
+def short_body(response: httpx.Response, limit: int = 200) -> str:
     """오류 응답 본문을 한 줄로 줄입니다. HTML 오류 페이지는 태그 대신 제목만 남기고, 제목 앞의 상태 코드는 뗍니다."""
     text = " ".join(response.text.split())
     if text[:1] == "<":

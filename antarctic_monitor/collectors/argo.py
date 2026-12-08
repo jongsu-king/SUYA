@@ -16,7 +16,7 @@ import io
 from urllib.parse import quote
 
 from ..db import Measurement, Store
-from ..http import FetchError, Fetcher, NoData
+from ..http import FetchError, Fetcher, NoData, short_body
 from ..i18n import join, msg
 from ..seawater import depth_from_pressure, surface_values
 from .base import CollectResult, Context, finite, to_iso_utc
@@ -153,7 +153,7 @@ def _no_results(response) -> bool:
 
 
 def _failure(response) -> FetchError:
-    return FetchError(f"Argo HTTP {response.status_code}: {' '.join(response.text.split())[:160]}")
+    return FetchError(f"Argo HTTP {response.status_code}: {short_body(response, 160)}")
 
 
 LIST_COLUMNS = (
