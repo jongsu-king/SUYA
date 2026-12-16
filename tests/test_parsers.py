@@ -351,6 +351,15 @@ def test_gosud_drops_flag_4():
     }
 
 
+def test_gosud_drops_sea_values_south_of_79s():
+    text = (
+        "ship_call_sign,time,latitude,longitude,SSTP,SSTP_QC,SSPS,SSPS_QC\n,UTC,,,,,,\n"
+        "VRLJ4,2026-12-10T00:00:00Z,-80.1,151.0,24.0,1,34.5,1\n"
+        "ROSS,2026-12-10T00:00:00Z,-78.6,-164.9,-1.7,1,NaN,0\n"
+    )
+    assert [(r.dataset, r.lat, r.value) for r in gosud.parse_rows(text)] == [("ROSS", -78.6, -1.7)]
+
+
 async def test_gosud_unknown_dataset_is_a_failure_and_not_an_empty_answer(tmp_path):
     import httpx
 

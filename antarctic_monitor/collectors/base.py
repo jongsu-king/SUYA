@@ -9,6 +9,9 @@ from ..config import Settings
 from ..db import Store
 from ..http import Fetcher
 
+SEA_LAT_MIN = -79.0
+"""해수 값을 받는 남쪽 한계. 그보다 남쪽은 빙붕이나 대륙 위라 위치가 잘못된 보고로 봅니다."""
+
 
 @dataclass
 class Context:

@@ -125,6 +125,7 @@ Sources in parentheses are not scheduled; they are called only when a point is i
 - Dataset `gosud` at erddap.ifremer.fr: `SSTP` (SST), `SSPS` (surface salinity) with `_QC` flags and `ship_call_sign`.
 - Request: `latitude<=-50&time>=now-30days&orderByLimit("ship_call_sign,time/1hour,1")` — one point per ship per hour.
 - QC 1 and 2 only. Real case: 26 °C at 59°S with flag 4.
+- Only values north of 79°S are kept (the same limit as OSMC). Real case: 24 °C from the ship VRLJ4, passing near 8°S, came in at latitude −80.1° with flag 1 (2026-12-10).
 - Only ships with a thermosalinograph report salinity.
 
 ## 7. OSMC — real-time in situ reports from the GTS

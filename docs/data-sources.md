@@ -123,6 +123,7 @@ SUYA가 호출하는 모든 원격 서비스, 정확한 요청 형태, 받아 �
 - 데이터셋 `gosud` @ erddap.ifremer.fr. 변수 `SSTP`(표층 수온), `SSPS`(표층 염분)와 각 `_QC`, `ship_call_sign`.
 - 요청: `latitude<=-50&time>=now-30days&orderByLimit("ship_call_sign,time/1hour,1")` — 선박별 1시간에 1점.
 - QC 1·2만. 실제 사례: 59°S에서 26 °C(플래그 4).
+- 79°S 이북 값만 남깁니다(OSMC와 같은 한계). 실제 사례: 8°S 부근을 지나던 선박 VRLJ4의 24 °C가 위도 −80.1°, 플래그 1로 들어옴(2026-12-10).
 - 염분을 보내는 선박은 일부(열염 센서 장착 선박)뿐입니다.
 
 ## 7. OSMC — GTS로 들어온 실시간 현장 관측

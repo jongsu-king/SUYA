@@ -8,7 +8,7 @@ from ..db import Measurement
 from ..http import FetchError, short_body
 from ..i18n import msg
 from .argo import VALID_SALT, VALID_TEMP, _no_results, parse_csv
-from .base import CollectResult, Context, finite, to_iso_utc
+from .base import SEA_LAT_MIN, CollectResult, Context, finite, to_iso_utc
 
 BASE = "https://erddap.ifremer.fr/erddap/tabledap/gosud.csv"
 GOOD_QC = {"1", "2"}
@@ -17,10 +17,13 @@ DAYS = 30
 
 
 def parse_rows(text: str) -> list[Measurement]:
+    """플래그와 물리 범위를 통과한 값만 남깁니다. 79°S 이남의 보고는 플래그가 좋아도 위치가 잘못된 것으로 보고 버립니다."""
     rows = []
     for row in parse_csv(text):
         lat, lon = finite(row.get("latitude")), finite(row.get("longitude"))
         if lat is None or lon is None or not row.get("time"):
+            continue
+        if lat < SEA_LAT_MIN:
             continue
         when = to_iso_utc(row["time"])
         ship = (row.get("ship_call_sign") or "").strip()

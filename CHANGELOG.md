@@ -30,6 +30,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **GOSUD values placed south of 79°S are dropped.** On 2026-12-10 the ship VRLJ4, sailing between
+  10.5°S and 6.7°S, had one report at 80.1°S whose temperature was flagged good, and its 24.0 °C was
+  stored as Antarctic sea temperature. South of 79°S is ice shelf or continent, and the OSMC
+  collector already dropped sea values there; GOSUD now uses the same limit. Rows stored before
+  this change stay in the database.
 - **An HTML error page from an ERDDAP server is reported by its title.** The OSMC, GOSUD, Argo
   and ERDDAP grid collectors wrote the first 160 characters of the error page into the log and
   the run history. A 404 page from the OSMC server on 2026-12-07 was stored as

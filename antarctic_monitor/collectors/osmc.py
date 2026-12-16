@@ -16,13 +16,12 @@ from ..db import Measurement, iso, utcnow
 from ..http import FetchError, short_body
 from ..i18n import msg
 from .argo import VALID_SALT, VALID_TEMP, _no_results, parse_csv
-from .base import CollectResult, Context, finite, in_range, to_iso_utc
+from .base import SEA_LAT_MIN, CollectResult, Context, finite, in_range, to_iso_utc
 from .metar import VALID_AIR
 
 BASE = "https://osmc.noaa.gov/erddap/tabledap/OSMC_30day.csv"
 SOURCE = "osmc"
 LAT_MAX = -50.0
-SEA_LAT_MIN = -79.0
 VALID_DEPTH = (0.0, 12000.0)
 VALID_PRESSURE = (890.0, 1070.0)
 FULL_DAYS = 30

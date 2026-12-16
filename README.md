@@ -272,7 +272,7 @@ Real responses contain values that must not be used as they are. Each rule below
 | Satellite salinity outside **28–37 PSU** dropped | SMAP really returned 0.00 and 42.83 |
 | Temperature outside −3…40 °C, model/Argo salinity outside 20–42 PSU dropped | Physically impossible |
 | Open-Meteo Marine SST discarded when the cell elevation is > 0 | Land cells still return values like −1.8 °C |
-| GOSUD QC flags 1 and 2 only | 26 °C at 59°S with flag 4 was present |
+| GOSUD QC flags 1 and 2 only, no values south of 79°S | 26 °C at 59°S with flag 4 was present; 24 °C from a ship in the tropics came in at 80.1°S with flag 1 |
 | OSMC, which carries no QC flags: range checks (water −3…40 °C, salinity 20–42 PSU, air −95…30 °C, sea-level pressure 890–1070 hPa), no sea values south of 79°S, none from a drifting buoy that stayed within 0.002° for 12 hourly reports, no report dated more than 6 h ahead | Platform 1897495 reported 44.38 °C and salinity 76.84 at 88°S; drifter 2802071 sent sea temperatures from one spot for 712 hours |
 | Representative value: an **Argo profile within 100 km and 10 days** first; otherwise SST OISST → MUR → HYCOM, salinity HYCOM → SMOS → SMAP | A float 336 km away and 7 days old disagreed with the map |
 | HYCOM grid time remembered; identical times are not downloaded again | Saves server load and calls |
