@@ -30,6 +30,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **A day that OISST, SMOS or SMAP publishes late is collected.** The collector only looked for
+  times newer than the last one it had stored. The SMAP file for 2026-11-26 reached the CoastWatch
+  server on 2026-11-29, a day after the file for 2026-11-27, and one installation never stored
+  that day: its SMAP series has a hole there. Every check now also lists the last seven days of
+  the source and fetches a time that is there but not stored. A late day that cannot be fetched
+  does not fail the run; it is tried again at the next check. Holes older than seven days stay.
 - **GOSUD values placed south of 79°S are dropped.** On 2026-12-10 the ship VRLJ4, sailing between
   10.5°S and 6.7°S, had one report at 80.1°S whose temperature was flagged good, and its 24.0 °C was
   stored as Antarctic sea temperature. South of 79°S is ice shelf or continent, and the OSMC

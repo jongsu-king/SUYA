@@ -762,8 +762,11 @@ async def test_hycom_grid_hands_remaining_variables_to_the_next_run(store, monke
 DAYS = [f"2026-11-{day:02d}T12:00:00Z" for day in range(1, 16)]
 
 
-def _fake_erddap(monkeypatch, days, bad=(), rate_limited=(), list_error=None):
+def _fake_erddap(monkeypatch, days, bad=(), rate_limited=(), list_error=None, late=()):
     fetched = []
+
+    def stored_times(store, product, since):
+        return (set(days) - set(late)) | set(fetched)
 
     async def latest_time(fetcher, product):
         return days[-1]
@@ -785,6 +788,7 @@ def _fake_erddap(monkeypatch, days, bad=(), rate_limited=(), list_error=None):
     monkeypatch.setattr(erddap, "latest_time", latest_time)
     monkeypatch.setattr(erddap, "times_between", times_between)
     monkeypatch.setattr(erddap, "_collect_time", collect_time)
+    monkeypatch.setattr(erddap, "stored_times", stored_times)
     return fetched
 
 
@@ -868,6 +872,75 @@ async def test_erddap_time_list_failure_still_fetches_the_latest_day(store, monk
     result = await erddap.collect_product(ctx, erddap.OISST)
     assert fetched == ["listed", days[3]] and store.kv_get("token:oisst") == days[3] and not result.backlog
     await ctx.fetcher.aclose()
+
+
+async def test_erddap_fetches_a_day_the_source_published_late(store, monkeypatch):
+    days = DAYS[:6]
+    fetched = _fake_erddap(monkeypatch, days, late={days[3]})
+    store.kv_set("token:oisst", days[5])
+    ctx = Context(store, Fetcher(), Settings())
+
+    first = await erddap.collect_product(ctx, erddap.OISST)
+    assert [item for item in fetched if item != "listed"] == [days[3]]
+    assert not first.unchanged and first.rows == 10 and first.data_time == days[5]
+    assert store.kv_get("token:oisst") == days[5]
+    assert "빠진 날 1일치 보충" in render(first.message)
+
+    second = await erddap.collect_product(ctx, erddap.OISST)
+    assert second.unchanged and [item for item in fetched if item != "listed"] == [days[3]]
+    await ctx.fetcher.aclose()
+
+
+async def test_erddap_fetches_a_late_day_together_with_the_new_day(store, monkeypatch):
+    days = DAYS[:6]
+    fetched = _fake_erddap(monkeypatch, days, late={days[2]})
+    store.kv_set("token:oisst", days[4])
+    ctx = Context(store, Fetcher(), Settings())
+    result = await erddap.collect_product(ctx, erddap.OISST)
+    assert [item for item in fetched if item != "listed"] == [days[2], days[5]]
+    assert store.kv_get("token:oisst") == days[5] and result.data_time == days[5]
+    assert "빠진 날 1일치 보충" in render(result.message)
+    await ctx.fetcher.aclose()
+
+
+async def test_erddap_late_day_older_than_a_week_is_left_alone(store, monkeypatch):
+    fetched = _fake_erddap(monkeypatch, DAYS, late={DAYS[2]})
+    store.kv_set("token:oisst", DAYS[14])
+    ctx = Context(store, Fetcher(), Settings())
+    result = await erddap.collect_product(ctx, erddap.OISST)
+    assert result.unchanged and fetched == ["listed"]
+    await ctx.fetcher.aclose()
+
+
+async def test_erddap_failed_late_day_does_not_fail_the_run(store, monkeypatch):
+    days = DAYS[:6]
+    _fake_erddap(monkeypatch, days, late={days[3]}, bad={days[3]})
+    store.kv_set("token:oisst", days[5])
+    ctx = Context(store, Fetcher(), Settings())
+    result = await erddap.collect_product(ctx, erddap.OISST)
+    assert result.rows == 0 and result.data_time == days[5] and "실패 1개" in render(result.message)
+    assert store.kv_get("token:oisst") == days[5]
+    await ctx.fetcher.aclose()
+
+
+async def test_erddap_time_list_failure_with_no_new_day_is_unchanged(store, monkeypatch):
+    days = DAYS[:4]
+    fetched = _fake_erddap(monkeypatch, days, list_error=FetchError("HTTP 500"), late={days[1]})
+    store.kv_set("token:oisst", days[3])
+    ctx = Context(store, Fetcher(), Settings())
+    result = await erddap.collect_product(ctx, erddap.OISST)
+    assert result.unchanged and fetched == ["listed"]
+    await ctx.fetcher.aclose()
+
+
+def test_stored_times_lists_the_grids_of_the_first_layer(store):
+    from antarctic_monitor.gridutil import grid_from_triples
+
+    for layer, when in (("oisst_sst", DAYS[0]), ("oisst_sst", DAYS[2]), ("smap_sss", DAYS[1])):
+        store.save_grid(grid_from_triples(layer, when, "°C", [(-60.0, 0.0, 1.0), (-60.0, 1.0, 2.0)], {}))
+    assert erddap.stored_times(store, erddap.OISST, DAYS[0]) == {DAYS[0], DAYS[2]}
+    assert erddap.stored_times(store, erddap.OISST, DAYS[1]) == {DAYS[2]}
+    assert erddap.stored_times(store, erddap.SMAP, DAYS[0]) == {DAYS[1]}
 
 
 def test_closing_the_window_during_an_update_asks_first(monkeypatch):

@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
 from urllib.parse import quote
 
-from ..db import Measurement
+from ..db import Measurement, Store, iso
 from ..gridutil import Grid, grid_from_triples, sample_nearest
 from ..http import FetchError, Fetcher, NoData, RateLimited, short_body
 from ..i18n import join, msg
@@ -143,6 +144,25 @@ def missing_times(available: list[str], previous: str, latest: str) -> list[str]
     return sorted(value for value in times if previous < value <= newest)[-BACKFILL_DAYS:]
 
 
+def lookback_start(latest: str) -> str:
+    """늦게 올라온 시각을 찾을 범위의 시작: 최신 시각에서 BACKFILL_DAYS일 앞."""
+    newest = datetime.strptime(to_iso_utc(latest), "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+    return iso(newest - timedelta(days=BACKFILL_DAYS))
+
+
+def stored_times(store: Store, product: GriddedProduct, since: str) -> set[str]:
+    """since부터 저장돼 있는 격자의 시각. 제품의 첫 레이어로 봅니다."""
+    layer = next(iter(product.layers.values())).layer
+    recent = store.grid_history(layer, limit=BACKFILL_DAYS * 2)
+    return {entry["valid_time"] for entry in recent if entry["valid_time"] >= since}
+
+
+def late_times(available: list[str], stored: set[str], since: str, previous: str) -> list[str]:
+    """since부터 previous 앞까지 원천에는 있는데 저장되지 않은 시각. 원천이 순서를 어겨 뒤늦게 올린 날입니다."""
+    times = {to_iso_utc(value) for value in available}
+    return sorted(value for value in times if since <= value < previous and value not in stored)
+
+
 def build_grid_query(product: GriddedProduct, time_value: str) -> str:
     lat = f"[({MAP_LAT[0]}):{product.stride}:({MAP_LAT[1]})]"
     lon = f"[({product.lon_range[0]}):{product.stride}:({product.lon_range[1]})]"
@@ -169,26 +189,31 @@ async def collect_product(ctx: Context, product: GriddedProduct) -> CollectResul
 
     한 번에 BACKFILL_PER_RUN개까지 받고 나머지는 backlog로 넘겨 곧 이어받습니다. 토큰은 받은 시각까지만
     나아가므로 중간에 끊겨도 날이 빠지지 않고, 그 뒤 날을 받으면 고장 난 하루가 수집을 막지도 않습니다.
+    원천이 앞선 날을 뒤늦게 올리기도 해서, 최근 BACKFILL_DAYS일 안에 원천에는 있고 저장되지 않은 날도 받습니다.
+    그런 날을 받지 못해도 실행은 실패로 치지 않고 다음 실행에서 다시 받습니다.
     """
     time_value = await latest_time(ctx.fetcher, product)
     data_time = to_iso_utc(time_value)
     token_key = f"token:{product.source}"
     previous = ctx.store.kv_get(token_key)
-    if previous == data_time:
-        return CollectResult(data_time=data_time, unchanged=True, message=msg("원천 갱신 없음"))
 
-    pending = [data_time]
-    if previous and previous < data_time:
+    pending = [] if previous == data_time else [data_time]
+    if previous:
+        since = lookback_start(data_time)
         try:
-            available = await times_between(ctx.fetcher, product, previous, data_time)
+            available = await times_between(ctx.fetcher, product, min(previous, since), data_time)
         except RateLimited:
             raise
         except FetchError:
             available = []
-        pending = missing_times(available, previous, data_time)
+        late = late_times(available, stored_times(ctx.store, product, since), since, previous)
+        fresh = missing_times(available, previous, data_time) if previous < data_time else pending
+        pending = late + fresh
+    if not pending:
+        return CollectResult(data_time=data_time, unchanged=True, message=msg("원천 갱신 없음"))
     todo, later = pending[:BACKFILL_PER_RUN], pending[BACKFILL_PER_RUN:]
 
-    total, summaries, done, failed = 0, [], 0, {}
+    total, summaries, done, filled, failed, token = 0, [], 0, 0, {}, previous
     for when in todo:
         try:
             rows, summaries = await _collect_time(ctx, product, when)
@@ -199,18 +224,23 @@ async def collect_product(ctx: Context, product: GriddedProduct) -> CollectResul
             continue
         total += rows
         done += 1
-        ctx.store.kv_set(token_key, when)
-    if todo[-1] in failed:
+        if previous and when < previous:
+            filled += 1
+        if token is None or when > token:
+            token = when
+            ctx.store.kv_set(token_key, when)
+    if todo[-1] in failed and (previous is None or todo[-1] > previous):
         raise failed[todo[-1]]
 
     note = join(*summaries)
-    if done > 1:
-        note = join(msg("빠진 날 {n}일치 보충", n=done - 1), note)
+    filled += max(done - filled - 1, 0)
+    if filled:
+        note = join(msg("빠진 날 {n}일치 보충", n=filled), note)
     if failed:
         note = join(note, msg("실패 {n}개", n=len(failed)))
     if later:
         note = join(note, msg("남은 {n}일치는 잠시 뒤 이어받습니다", n=len(later)))
-    return CollectResult(rows=total, data_time=todo[-1], message=note, backlog=bool(later))
+    return CollectResult(rows=total, data_time=token or todo[-1], message=note, backlog=bool(later))
 
 
 async def _collect_time(ctx: Context, product: GriddedProduct, time_value: str) -> tuple[int, list[str]]:

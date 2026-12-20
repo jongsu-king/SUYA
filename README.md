@@ -276,7 +276,7 @@ Real responses contain values that must not be used as they are. Each rule below
 | OSMC, which carries no QC flags: range checks (water −3…40 °C, salinity 20–42 PSU, air −95…30 °C, sea-level pressure 890–1070 hPa), no sea values south of 79°S, none from a drifting buoy that stayed within 0.002° for 12 hourly reports, no report dated more than 6 h ahead | Platform 1897495 reported 44.38 °C and salinity 76.84 at 88°S; drifter 2802071 sent sea temperatures from one spot for 712 hours |
 | Representative value: an **Argo profile within 100 km and 10 days** first; otherwise SST OISST → MUR → HYCOM, salinity HYCOM → SMOS → SMAP | A float 336 km away and 7 days old disagreed with the map |
 | HYCOM grid time remembered; identical times are not downloaded again | Saves server load and calls |
-| Days of OISST, SMOS and SMAP that appeared while the program was off or the server was down are filled in, oldest first, up to 7 days back | The daily series keeps no holes after a short outage |
+| Days of OISST, SMOS and SMAP that appeared while the program was off or the server was down, or that the source published late, are filled in, oldest first, up to 7 days back | The daily series keeps no holes after a short outage |
 | Delayed-mode Argo data re-fetched when `data_mode` changes | Adjusted salinity replaces real-time values months later |
 | Collection messages stored language-neutral | Switching languages translates past records too |
 

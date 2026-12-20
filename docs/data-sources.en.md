@@ -70,8 +70,9 @@ Sources in parentheses are not scheduled; they are called only when a point is i
 ## 3. ERDDAP — OISST, SMOS, SMAP, MUR
 
 ### Common
-- The latest time is asked first: `griddap/<dataset>.json?time[(last)]`. If it equals `token:<source>` in `kv`, nothing is downloaded and the run ends as "Unchanged".
+- The latest time is asked first: `griddap/<dataset>.json?time[(last)]`. If it equals `token:<source>` in `kv` and no day of the last seven is missing, nothing is downloaded and the run ends as "Unchanged".
 - If it is newer, `time[(token):1:(latest)]` lists what appeared since the last run. Missed days are fetched oldest first, three per run and at most the latest seven; the rest continue 30 seconds later. The token moves only as far as what was stored, so an interrupted run leaves no gap, and a day the server cannot deliver is skipped once a later day has arrived. The first run ever takes only the latest day.
+- A source sometimes publishes an earlier day after a later one. Every check therefore lists the seven days before the latest time and also fetches a time that the source has and the `grids` table does not. Such a late day does not move the token back, and failing to fetch it does not fail the run.
 - Grid request: `var[(time)][(0.0)][(-89.875):2:(-40.125)][(-179.875):2:(179.875)]` — stride 2, i.e. 0.5°, from 90°S to 40°S. About 1 MB of JSON per variable.
 - Grids are stored gzip-compressed in `grids`; `grid_stats()` adds the area-weighted mean, min, max, valid ratio, 2nd/98th percentiles and sector means south of 60°S.
 - Values at the ten sea areas are also sampled into `measurements`.
