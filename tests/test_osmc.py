@@ -133,6 +133,24 @@ def test_impossible_values_and_sea_values_south_of_79_are_dropped():
     ]
 
 
+def test_a_ship_report_placed_south_of_79_is_dropped_whole():
+    """선박 VRLJ4의 기온 29.0 °C가 80.1°S로, 9V3785의 23.5 °C가 81.0°S로 들어와 대륙 위 기온으로 저장됐습니다."""
+    text = AIR_HEAD + (
+        "VRLJ4,VOLUNTEER OBSERVING SHIPS,2026-12-10T00:00:00Z,-80.1,151.0,29.0,25.0,1012.4\n"
+        "9V3785,SHIPS (GENERIC),2026-12-01T04:00:00Z,-81.0,-11.9,23.5,21.1,1013.5\n"
+        "ZSAA,VOLUNTEER OBSERVING SHIPS,2026-12-10T00:00:00Z,-79.0,-40.0,-3.0,-5.0,985.0\n"
+        "89001,UNKNOWN,2026-12-10T00:00:00Z,-89.98,0.0,-28.2,-32.0,1001.0\n"
+    )
+    assert {(row.dataset, row.variable, row.value) for row in osmc.parse_rows(text)} == {
+        ("ZSAA", "air_temperature", -3.0),
+        ("ZSAA", "dew_point", -5.0),
+        ("ZSAA", "sea_level_pressure", 985.0),
+        ("89001", "air_temperature", -28.2),
+        ("89001", "dew_point", -32.0),
+        ("89001", "sea_level_pressure", 1001.0),
+    }
+
+
 def test_weather_values_pass_a_range_check_wherever_they_come_from():
     text = AIR_HEAD + (
         "1801608,UNCREWED SURFACE VEHICLE,2026-10-12T03:43:00Z,-53.26511,-167.42737,7.2,NaN,1015.8\n"

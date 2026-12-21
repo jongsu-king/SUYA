@@ -31,6 +31,7 @@ FULL_KEY = "osmc:last_full"
 CLOCK_SLACK = timedelta(hours=6)
 FLOATS = "PROFILING FLOATS AND GLIDERS"
 DRIFTER = "DRIFTING BUOYS"
+SHIPS = ("VOLUNTEER OBSERVING SHIPS", "SHIPS")
 STUCK_REPORTS = 12
 STUCK_SPAN_DEG = 0.002
 SEA_VARIABLES = ("sea_water_temperature", "sea_water_salinity")
@@ -166,6 +167,7 @@ def build_rows(reports: list[dict], stuck: dict[str, set[str]]) -> list[Measurem
     """보고를 측정 행으로 바꿉니다. 같은 키가 겹치면 뒤에 온 보고의 값을 남깁니다.
 
     해수 값은 79°S 이북이고 멈춘 표류 부이의 것이 아닐 때만 남깁니다. 기상 값은 위치와 무관하게 범위 검사만 합니다.
+    선박은 79°S 이남에 있을 수 없어서 그곳으로 들어온 선박 보고는 위치가 잘못된 것으로 보고 기상 값도 버립니다.
     """
     kept: dict[tuple, Measurement] = {}
     for report in reports:
@@ -173,8 +175,9 @@ def build_rows(reports: list[dict], stuck: dict[str, set[str]]) -> list[Measurem
             "source": SOURCE, "dataset": report["code"], "kind": "observation", "lat": report["lat"],
             "lon": report["lon"], "obs_time": report["when"], "quality": report["kind"] or None,
         }
-        rows = _air_rows(report, common)
-        if report["lat"] >= SEA_LAT_MIN and report["when"][:13] not in stuck.get(report["code"], ()):
+        afloat = report["lat"] >= SEA_LAT_MIN
+        rows = _air_rows(report, common) if afloat or base_kind(report["kind"]) not in SHIPS else []
+        if afloat and report["when"][:13] not in stuck.get(report["code"], ()):
             rows += _sea_rows(report, common)
         for row in rows:
             kept[(row.dataset, row.variable, row.lat, row.lon, row.level, row.obs_time)] = row

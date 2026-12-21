@@ -30,6 +30,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **OSMC drops a ship report placed south of 79°S.** Sea values from there were already dropped,
+  but the weather values of the same report were kept. The ship VRLJ4 was stored with an air
+  temperature of 29.0 °C at 80.1°S, 151.0°E on 2026-12-10, and the ship 9V3785 with 23.5 °C at
+  81.0°S on 2026-12-01, both inside the continent. No ship can be there, so such a report has a
+  wrong position and none of its values are stored. Weather values from other platforms south
+  of 79°S are kept as before. Rows already stored are not removed.
 - **A day that OISST, SMOS or SMAP publishes late is collected.** The collector only looked for
   times newer than the last one it had stored. The SMAP file for 2026-11-26 reached the CoastWatch
   server on 2026-11-29, a day after the file for 2026-11-27, and one installation never stored
