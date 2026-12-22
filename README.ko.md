@@ -1,5 +1,7 @@
 # SUYA — 남극해 수온·염분 모니터 (Antarctic Ocean Monitor)
 
+[English](README.md) · **한국어**
+
 [![Release](https://img.shields.io/github/v/release/jongsu-king/SUYA?label=release)](https://github.com/jongsu-king/SUYA/releases/latest)
 [![Tests](https://github.com/jongsu-king/SUYA/actions/workflows/ci.yml/badge.svg)](https://github.com/jongsu-king/SUYA/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -7,7 +9,7 @@
 ![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)
 ![Languages](https://img.shields.io/badge/UI-한국어%20%7C%20English-lightgrey)
 
-[English README](README.md) · [변경 이력](CHANGELOG.md) · [데이터 출처 상세](docs/data-sources.md) · [엑셀 DB 구조](docs/excel-database.md) · [빌드](docs/building.md)
+[변경 이력](CHANGELOG.md) · [데이터 출처 상세](docs/data-sources.md) · [엑셀 DB 구조](docs/excel-database.md) · [빌드](docs/building.md)
 
 **SUYA**는 남극해의 **수온, 염분, 기온**을 공개 데이터 API에서 **실시간으로 계속 수집**해 컴퓨터에 쌓고, 남극 중심 지도·수직 프로파일·T-S 다이어그램·시계열로
 보여 주는 Windows·macOS·Linux 데스크톱 프로그램입니다. 모든 값은 SQLite 데이터베이스에 저장되고 **15분마다 월별 엑셀 파일로도 정리**됩니다.
@@ -34,18 +36,25 @@
 같은 파일이 [최신 릴리스 페이지](https://github.com/jongsu-king/SUYA/releases/latest) 맨 아래 **Assets**에 `SHA256SUMS.txt`, 릴리스 노트와 함께 있습니다.
 이전 버전은 [Releases 페이지](https://github.com/jongsu-king/SUYA/releases)에 있습니다.
 설치 파일은 [GitHub Actions](.github/workflows/release.yml)가 태그된 소스에서 빌드합니다. 코드 서명은 없습니다([처음 실행 경고](#2-2-처음-실행-때-나오는-경고) 참고).
+이 문서는 `main` 브랜치를 설명합니다. 최신 릴리스에 아직 들어가지 않은 변경은 [변경 이력](CHANGELOG.md)의 *Unreleased*에 있습니다.
 
-| 지도 · 표층 값 | 수직 프로파일 · T-S 다이어그램 |
-|---|---|
-| ![지도 탭](docs/images/ko-1-water.png) | ![수직 프로파일](docs/images/ko-2-profile.png) |
+![지도 탭: 남극 주변 해수면 온도와 웨델해 한 지점의 표층 값](docs/images/ko-1-water.png)
+*지도 탭과 웨델해 한 지점의 표층 값입니다.*
 
-| 해역 통계 · 층별 평균 | 수집 상태 · 실시간 로그 |
+| 수직 프로파일 · T-S 다이어그램 | 기온 · 모델 비교 |
 |---|---|
-| ![해역 통계](docs/images/ko-5-stats.png) | ![수집 상태](docs/images/ko-7-status.png) |
+| ![수직 프로파일](docs/images/ko-2-profile.png) | ![기온 탭](docs/images/ko-3-air.png) |
 
-| 기온 · 모델 비교 (영어 화면) | 지점 목록 · 기지 관측 (영어 화면) |
+| 이온 조성 · 염분에서 환산한 염화 이온 지도 | 해역 통계 · 층별 평균 |
 |---|---|
-| ![기온 탭](docs/images/en-3-air.png) | ![지점 목록](docs/images/en-6-points.png) |
+| ![이온 조성 탭과 HYCOM 염분에서 환산한 염화 이온 지도](docs/images/ko-4-ions.png) | ![해역 통계](docs/images/ko-5-stats.png) |
+
+| 지점 목록 · 기지 관측 | 수집 상태 · 실시간 로그 |
+|---|---|
+| ![지점 목록](docs/images/ko-6-points.png) | ![수집 상태](docs/images/ko-7-status.png) |
+
+그림은 2026-12-22(UTC)에 빈 데이터베이스에서 새로 모은 실제 자료로 찍었습니다. 그날 NOAA CoastWatch 서버가 SMOS와 SMAP 요청에
+HTTP 404로 답해서 두 소스가 오류로 보입니다.
 
 ---
 
@@ -114,7 +123,7 @@ SUYA는 개인 오픈소스 프로젝트라 코드 서명 인증서가 없습니
 
 - **Windows SmartScreen**: *추가 정보 → 실행*.
 - **macOS Gatekeeper**: macOS 15 이상은 SUYA를 한 번 열어 경고를 닫은 뒤 **시스템 설정 → 개인정보 보호 및 보안 → 그래도 열기**를 누릅니다.
-  macOS 12~14는 **앱 우클릭 → 열기 → 열기**. "손상되었기 때문에 열 수 없습니다"라고 나오면 터미널에서
+  macOS 12\~14는 **앱 우클릭 → 열기 → 열기**. "손상되었기 때문에 열 수 없습니다"라고 나오면 터미널에서
   `xattr -dr com.apple.quarantine /Applications/SUYA.app`을 한 번 실행합니다.
 - **Linux**: 경고 없음.
 
@@ -148,7 +157,7 @@ python -m antarctic_monitor
 ## 3. 처음 실행
 
 1. **언어**를 고릅니다(한국어 / English). `보기 > 언어`에서 언제든 바꿀 수 있고, 창이 다시 열려도 수집은 이어집니다.
-2. 창이 뜨면 **바로 수집이 시작**됩니다. 기지 관측·GFS·OISST는 1분 안에, HYCOM 격자와 Argo 층별 자료는 5~15분 뒤에 채워집니다.
+2. 창이 뜨면 **바로 수집이 시작**됩니다. 기지 관측·GFS·OISST는 1분 안에, HYCOM 격자와 Argo 층별 자료는 5\~15분 뒤에 채워집니다.
    지도에 "이 레이어는 수집 대기 중"이 보이면 그대로 기다리면 됩니다.
 3. 따로 설정할 것은 없습니다. Windy 키만 선택 사항입니다(`파일 > 설정`).
 4. 창을 닫으면 수집도 멈춥니다. 창 없이 계속 수집하려면 [`suya daemon`](#9-명령줄)을 쓰세요.
@@ -180,19 +189,19 @@ python -m antarctic_monitor
 |---|---|---|
 | **표층** | 대표 수온·염분, 어는점, 어는점과의 차, 밀도 σt, 소스별 값 표(값·종류·자료 시각·경과·비고) | OISST, MUR, Open-Meteo Marine, HYCOM(저장된 격자), SMOS, SMAP, 저장된 Argo·GOSUD·OSMC |
 | **수직 프로파일** | 깊이별 수온·염분(Argo 실측·HYCOM 모델·WOA23 기후값, 표층이 잘 보이도록 제곱근 수심축), T-S 다이어그램(σt 등치선, 어는점 선), 프로파일별 혼합층 깊이(10 m 수온에서 0.2 °C 차) 안내 | HYCOM 40층(최대 2분), WOA23(한 번 받으면 DB에 보관), 저장된 Argo |
-| **기온** | GFS 현재값 8종, 5개 모델 7일 예보 비교("지금" 선 포함), 400 km 안 가장 가까운 기지의 METAR 48시간, 기압 고도별 기온 1000~10 hPa(GFS·ECMWF) | Open-Meteo, 저장된 METAR, Windy(키 있을 때) |
-| **시계열** | 최근 30일 OISST 수온, 위성 염분(SMOS·SMAP), 해빙 농도, ERA5 일별 기온(최저~최고 띠) | OISST, SMOS, SMAP, ERA5 |
+| **기온** | GFS 현재값 8종, 5개 모델 7일 예보 비교("지금" 선 포함), 400 km 안 가장 가까운 기지의 METAR 48시간, 기압 고도별 기온 1000\~10 hPa(GFS·ECMWF) | Open-Meteo, 저장된 METAR, Windy(키 있을 때) |
+| **시계열** | 최근 30일 OISST 수온, 위성 염분(SMOS·SMAP), 해빙 농도, ERA5 일별 기온(최저\~최고 띠) | OISST, SMOS, SMAP, ERA5 |
 | **이온 조성** | 그 지점의 염분에서 환산한 이온 양: 기준 염분, 염소량, 이온 세기, 성분 열다섯 가지의 g/kg·mmol/kg·질량 비율, 자료별 염분에서 환산한 주요 이온 여덟 가지. 기준 조성으로 환산한 값이며 측정값이 아님 | 없음(표층 조회 결과를 다시 씀) |
 
 모든 그래프 위에는 도구막대가 있습니다: 처음 범위 · 이전 · 다음 · 이동 · 영역 확대 · 그림 저장(PNG/PDF/SVG) · **표**(그려진 숫자).
 그래프 위에 마우스를 올리면 그 위치의 값이 나옵니다. 표에서 행을 고르고 **Ctrl+C**(**⌘C**)를 누르면 탭 구분 텍스트로 복사되어 엑셀에 바로 붙습니다.
-지점 조회 결과는 위치별로 15~180분 캐시되어 같은 곳을 다시 눌러도 호출이 늘지 않습니다.
+지점 조회 결과는 위치별로 15\~180분 캐시되어 같은 곳을 다시 눌러도 호출이 늘지 않습니다.
 
 ### 해역 통계 탭
 
 60°S 이남 전체의 면적 가중 평균(표층 수온·편차·염분, 500 m 염분, 해빙, 기온)과 레이어별 자료 시각, 5개 해역별 표,
 층별 평균 수온·염분 그래프(Argo 실측 vs HYCOM 모델). 해역 구분은 Parkinson & Cavalieri의 해빙 섹터를 따릅니다:
-웨델해(60°W~20°E), 인도양(20~90°E), 서태평양(90~160°E), 로스해(160°E~130°W), 아문젠·벨링스하우젠해(130~60°W).
+웨델해(60°W\~20°E), 인도양(20\~90°E), 서태평양(90\~160°E), 로스해(160°E\~130°W), 아문젠·벨링스하우젠해(130\~60°W).
 
 ### 지점 목록 탭
 
@@ -223,7 +232,7 @@ python -m antarctic_monitor
 | 파일 > CSV 내보내기 | 측정값 전체 / Argo 전 층 / 현재 지도 레이어 / 현재 레이어 이온(염분 레이어의 칸마다 환산한 이온) |
 | 보기 > 언어 | 한국어 / English |
 | 수집 > 지금 전체 수집 (F5), 소스별 수집 | 주기를 기다리지 않고 즉시 수집 |
-| 도움말 > 사용 설명서(F1), 데이터 출처, 라이선스, 제3자 고지, 프로그램 정보 | |
+| 도움말 > 사용 설명서(F1), 데이터 출처, 라이선스, 제3자 고지, 업데이트 확인…, 프로그램 정보 | |
 
 ## 5. 수집하는 데이터
 
@@ -234,17 +243,17 @@ python -m antarctic_monitor
 | `metar` | METAR 기지 관측 | NOAA Aviation Weather Center | 5분 | 남극점(NZSP), 맥머도(NZCM·NZFX·NZWD), 마람비오(SAWB), 프레이(SCRM) 등 기온·이슬점·기압 **실측** | 두 사이트에 없음 |
 | `openmeteo_current` | GFS 현재 기온 | NOAA GFS / Open-Meteo | 15분 | 24개 지점의 기온, 체감, 이슬점, 습구, 지표 온도, 습도, 기압, 풍속 | nullschool 기온 레이어와 같은 GFS |
 | `openmeteo_forecast` | 모델별 기온 예보 | GFS, ECMWF IFS, ICON, GEM, JMA / Open-Meteo | 3시간 | 24개 지점 7일 시간별 기온 | Windy 기본 모델 ECMWF 포함 |
-| `gfs_grid` | GFS 기온 격자 | NOAA GFS / Open-Meteo | 3시간 | 2.5°×10° 격자, 87.5°S~50°S + 남극점(577점) | nullschool 기온 레이어 |
-| `oisst` | OISST v2.1 | NOAA NCEI / CoastWatch ERDDAP | 6시간 확인 | 수온·1971–2000 대비 편차·해빙 농도, 0.25°→0.5°, 90°S~40°S | nullschool 수온 레이어 원천 중 하나 |
+| `gfs_grid` | GFS 기온 격자 | NOAA GFS / Open-Meteo | 3시간 | 2.5°×10° 격자, 87.5°S\~50°S + 남극점(577점) | nullschool 기온 레이어 |
+| `oisst` | OISST v2.1 | NOAA NCEI / CoastWatch ERDDAP | 6시간 확인 | 수온·1971–2000 대비 편차·해빙 농도, 0.25°→0.5°, 90°S\~40°S | nullschool 수온 레이어 원천 중 하나 |
 | `openmeteo_marine` | 해양 모델 표층 수온 | Open-Meteo Marine | 30분 | 해역 10곳. 육지 격자 값은 버림 | 참고값 |
-| `hycom_grid` | HYCOM 수온·염분 격자 | 미 해군 ESPC-D-V02 / HYCOM.org | 3시간 | 1/12° 모델을 약 0.48°로 추림, 80°S~40°S, 수심 0·100·200·500·1000·2000 m(12개 격자) | 해빙 아래까지 빈틈없는 유일한 염분 지도 |
+| `hycom_grid` | HYCOM 수온·염분 격자 | 미 해군 ESPC-D-V02 / HYCOM.org | 3시간 | 1/12° 모델을 약 0.48°로 추림, 80°S\~40°S, 수심 0·100·200·500·1000·2000 m(12개 격자) | 해빙 아래까지 빈틈없는 유일한 염분 지도 |
 | `hycom_profiles` | HYCOM 해역 프로파일 | 위와 같음 | 24시간 | 해역 10곳의 40개 층 | 지점별 깊이 이력 |
 | `argo` | Argo 플로트 | Argo GDAC / Ifremer ERDDAP | 1시간 확인 | 최근 30일, 55°S 이남 모든 프로파일 목록 + 층별 값(한 번에 60개, 최신순) | **염분의 기준값** |
 | `gosud` | GOSUD 선박 관측 | GOSUD / Ifremer ERDDAP | 1시간 확인 | 최근 30일, 50°S 이남 항해 중 표층 수온·염분 | 항로에 있는 곳만 |
 | `osmc` | OSMC 실시간 현장 관측 | NOAA OSMC ERDDAP | 1시간 | 50°S 이남의 표류 부이·해빙 부이·선박·무인 수상정·계측 동물이 GTS로 보낸 보고: 표층 수온·염분, 기온·이슬점·해면 기압, 계측 동물의 수심별 수온·염분. 하루 한 번 최근 30일, 그 사이에는 최근 3일 | 두 사이트에 없음. **품질 플래그 없음**: 범위와 위치 검사만 |
 | `smos` | SMOS 위성 염분 | ESA / NOAA CoastWatch | 6시간 확인 | 3일 합성, 0.25°→0.5° | 65°S 이남 대부분 결측 |
 | `smap` | SMAP 위성 염분 | NASA / NOAA CoastWatch | 6시간 확인 | 일별, 0.25°→0.5° | 65°S 이남 대부분 결측 |
-| `windy` | Windy Point Forecast | Windy.com 공식 API | 3시간 | 키가 있을 때만: 24개 지점의 기온·이슬점·습도(지표~150 hPa)·기압 | 공식 API. 수온·염분 없음 |
+| `windy` | Windy Point Forecast | Windy.com 공식 API | 3시간 | 키가 있을 때만: 24개 지점의 기온·이슬점·습도(지표\~150 hPa)·기압 | 공식 API. 수온·염분 없음 |
 | `excel` | 엑셀 DB 저장 | (내부 작업) | 15분 | 새 자료가 있을 때 월별 엑셀 재생성 | — |
 
 지점 조회 시에만: **MUR SST**(NASA JPL, 0.01°, 분석 오차 포함), **World Ocean Atlas 2023**(NOAA, 1500 m까지 월별, 그 아래 연평균 기후값), **ERA5**(ECMWF / Open-Meteo, 일별 평균·최저·최고 기온).
@@ -260,12 +269,12 @@ python -m antarctic_monitor
 | **Argo QC 플래그 1·2만** 사용. 보정 모드(A·D)면 `*_adjusted`, 실시간(R)이면 원시값 | 플로트 1902223이 염분 0.014(플래그 4)를 그대로 보냄 |
 | Argo 상승 관측(direction A)이 있으면 그것만 사용 | 하강 관측은 센서 지연 때문에 품질이 낮음 |
 | Argo 표층 값은 저장된 층별 값 가운데 100 dbar 안에서 가장 얕은 유효 층. 수온과 염분을 따로 고름 | 목록의 첫 행이 가장 얕은 유효 층이 아닐 때가 있음. 플로트 6903128 cycle 178은 27.581로 적혔는데 층별 값은 5.5 m에서 33.995 |
-| 그 수심의 남극해 범위(Boyer & Levitus 1994)를 벗어난 염분은 **지우지 않고 표시만** | 범위가 넓어 큰 오류만 걸림. 플로트 7901081은 345~511 m에서 35.8~40.7을 보냄 |
-| 위성 염분 **28~37 PSU** 밖 제거 | SMAP 응답에 0.00과 42.83이 실제로 있었음 |
-| 수온 −3~40 °C, 모델·Argo 염분 20~42 PSU 밖 제거 | 물리적으로 불가능한 값 |
+| 그 수심의 남극해 범위(Boyer & Levitus 1994)를 벗어난 염분은 **지우지 않고 표시만** | 범위가 넓어 큰 오류만 걸림. 플로트 7901081은 345\~511 m에서 35.8\~40.7을 보냄 |
+| 위성 염분 **28\~37 PSU** 밖 제거 | SMAP 응답에 0.00과 42.83이 실제로 있었음 |
+| 수온 −3\~40 °C, 모델·Argo 염분 20\~42 PSU 밖 제거 | 물리적으로 불가능한 값 |
 | Open-Meteo Marine에서 격자 고도 > 0이면 수온 버림 | 육지 격자에서도 −1.8 °C 같은 값이 내려옴 |
 | GOSUD QC 플래그 1·2만, 79°S 이남의 값은 버림 | 남위 59°에서 26 °C(플래그 4)가 있었음. 열대를 지나던 선박의 24 °C가 남위 80.1°, 플래그 1로 들어옴 |
-| QC 플래그가 없는 OSMC는 범위 검사(수온 −3~40 °C, 염분 20~42 PSU, 기온 −95~30 °C, 해면 기압 890~1070 hPa)를 하고, 79°S 이남의 해수 값과 선박 보고, 한 시간 간격 보고 12회 동안 0.002° 안에 머문 표류 부이의 해수 값, 6시간 넘게 앞선 시각의 보고를 버림 | 플랫폼 1897495가 남위 88°에서 수온 44.38 °C, 염분 76.84를 보냄. 선박 VRLJ4의 기온 29 °C가 남위 80.1°로 들어옴. 표류 부이 2802071은 한자리에서 712시간 동안 수온을 보냄 |
+| QC 플래그가 없는 OSMC는 범위 검사(수온 −3\~40 °C, 염분 20\~42 PSU, 기온 −95\~30 °C, 해면 기압 890\~1070 hPa)를 하고, 79°S 이남의 해수 값과 선박 보고, 한 시간 간격 보고 12회 동안 0.002° 안에 머문 표류 부이의 해수 값, 6시간 넘게 앞선 시각의 보고를 버림 | 플랫폼 1897495가 남위 88°에서 수온 44.38 °C, 염분 76.84를 보냄. 선박 VRLJ4의 기온 29 °C가 남위 80.1°로 들어옴. 표류 부이 2802071은 한자리에서 712시간 동안 수온을 보냄 |
 | 대표값: **100 km·10일 안의 Argo** 실측 우선, 없으면 수온 OISST → MUR → HYCOM, 염분 HYCOM → SMOS → SMAP | 336 km 떨어진 7일 전 플로트를 대표값으로 쓰면 지도와 어긋남 |
 | HYCOM 격자 시각을 기억해 같은 시각이면 다시 받지 않음 | 서버 부하와 호출 수 절약 |
 | 프로그램이 꺼져 있거나 서버가 멈춘 사이에 나온 날과 원천이 늦게 올린 OISST·SMOS·SMAP의 날을 오래된 순으로 최대 7일치 채움 | 잠깐 멈춰도 일별 시계열에 구멍이 남지 않음 |
@@ -425,7 +434,7 @@ docker run --rm -v suya-data:/data suya suya collect  # 손으로 한 바퀴
 
 - **수집 엔진**: 소스마다 `asyncio` 루프 하나. 실패하면 1분부터 두 배씩 늘려 재시도하되 정해진 주기를 넘지 않고, 429나 예산 초과면 1시간 이상 쉽니다(Open-Meteo 예산이 풀리는 UTC 자정이 먼저 오면 그때 다시 합니다).
   다음 실행 시각을 DB에 저장해 재시작해도 원천 서버를 다시 치지 않습니다.
-- **예의 바른 클라이언트**: 호스트별 동시 연결 2~4개, 연결 20초·응답 60~300초 제한, 백오프 3회, 출처를 밝힌 User-Agent(`suya/<버전> (…github.com/jongsu-king/SUYA)`).
+- **예의 바른 클라이언트**: 호스트별 동시 연결 2\~4개, 연결 20초·응답 60\~300초 제한, 백오프 3회, 출처를 밝힌 User-Agent(`suya/<버전> (…github.com/jongsu-king/SUYA)`).
 - **HYCOM**은 OPeNDAP `.ascii` 부분 요청으로 필요한 격자만 받습니다. tds 호스트가 일부 요청에 500을 돌려줘 ncss 호스트를 먼저 씁니다.
 - **ERDDAP**(OISST·SMOS·SMAP·Argo·GOSUD)은 `time[(last)]`로 최신 시각을 먼저 확인하고 이미 받은 시각이면 내려받지 않습니다.
 - **OSMC**에는 그런 토큰이 없습니다. 질의 네 개를 차례로 보내고, 서버에서 플랫폼·시간마다 보고 하나로 줄여 받습니다. 한 시간마다 최근 3일을, 하루에 한 번 30일 전체를 받아 늦게 들어온 보고를 채웁니다.
@@ -435,11 +444,11 @@ docker run --rm -v suya-data:/data suya suya collect  # 손으로 한 바퀴
 
 ## 11. 네트워크·디스크 사용량과 개인정보
 
-**네트워크.** 기본 주기로 하루 약 50~80 MB. 대부분이 HYCOM 격자(12개 × 약 0.5 MB, 3시간마다)이고 OISST·SMOS·SMAP은 각각 하루 1 MB 정도, 나머지는 킬로바이트 단위입니다.
-Open-Meteo는 스스로 정한 하루 9,000 호출 상한 안에 머뭅니다(보통 하루 600~1,500 호출). 프로그램을 켜지 않으면 아무 요청도 보내지 않습니다.
+**네트워크.** 기본 주기로 하루 약 50\~80 MB. 대부분이 HYCOM 격자(12개 × 약 0.5 MB, 3시간마다)이고 OISST·SMOS·SMAP은 각각 하루 1 MB 정도, 나머지는 킬로바이트 단위입니다.
+Open-Meteo는 스스로 정한 하루 9,000 호출 상한 안에 머뭅니다(보통 하루 600\~1,500 호출). 프로그램을 켜지 않으면 아무 요청도 보내지 않습니다.
 
 **디스크.** 개발 중 측정: 격자 스냅샷 18개가 평균 82 KB(압축), 측정값 25,000행과 Argo 프로파일 600개가 몇 MB에 들어갔습니다. 레이어당 60개 스냅샷만 남기므로
-데이터베이스는 몇 주 뒤 100~200 MB 선에서 안정되고, Argo 층별 값은 한 달에 몇 MB씩 늘며 계속 보관됩니다. 엑셀은 한 달에 2~20 MB입니다.
+데이터베이스는 몇 주 뒤 100\~200 MB 선에서 안정되고, Argo 층별 값은 한 달에 몇 MB씩 늘며 계속 보관됩니다. 엑셀은 한 달에 2\~20 MB입니다.
 
 **개인정보.** SUYA는 5장에 적은 데이터 호스트에만 접속하고 좌표와 데이터셋 이름만 보내며, 사용자에 관한 정보는 아무것도 보내지 않습니다.
 원격 측정과 계정이 없습니다. 그 밖의 연결은 업데이트 확인뿐입니다. 설정에서 *확인하지 않음*으로 두지 않는 한 SUYA는 6시간마다
@@ -451,7 +460,7 @@ Open-Meteo는 스스로 정한 하루 9,000 호출 상한 안에 머뭅니다(�
 - Windy 무료(testing) 키는 Windy가 **값을 섞고 변형해서** 돌려줍니다. "(변형값)"으로 표시하며 실제 예보로 쓰면 안 됩니다.
 - 위성 염분(SMOS·SMAP)은 해빙 아래와 연안에서 결측이고 저온에서 오차가 큽니다. 염분 지도는 HYCOM, 실측은 Argo를 보세요.
 - HYCOM은 80°S 이남을 다루지 않습니다. 로스·필히너-론 빙붕 아래는 비어 있습니다.
-- OISST·SMOS·SMAP은 하루 1값이고 1~2일 지연됩니다. "경과" 39시간은 정상입니다.
+- OISST·SMOS·SMAP은 하루 1값이고 1\~2일 지연됩니다. "경과" 39시간은 정상입니다.
 - 지점을 아주 많이 클릭하면 Open-Meteo 일일 상한에 닿을 수 있습니다. UTC 자정에 풀립니다.
 - HYCOM 서버가 느리거나 오류를 내는 때가 있어 수직 프로파일은 최대 1분이 걸리고 가끔 다음 시도까지 실패합니다.
 - 수치모델·위성·분석값은 추정치이며 어느 제공 기관도 정확도를 보증하지 않습니다. 연구에 쓸 때는 각 원천의 문서와 인용 요건을 따르세요.
@@ -490,7 +499,7 @@ powershell -File packaging\build.ps1      # Windows setup.exe (Inno Setup 6 필�
 ```
 
 `v*` 태그를 푸시하면 [GitHub Actions](.github/workflows/release.yml)가 Windows·macOS(arm64, x86_64)·Linux 설치 파일을 빌드하고 각 OS에서 테스트와 self-test를 돌린 뒤
-`SHA256SUMS.txt`와 함께 Release에 올립니다. [ci.yml](.github/workflows/ci.yml)은 push마다 Linux·Windows에서는 Python 3.11~3.13으로, macOS에서는 설치 파일을 만드는 Python 3.12로 테스트합니다
+`SHA256SUMS.txt`와 함께 Release에 올립니다. [ci.yml](.github/workflows/ci.yml)은 push마다 Linux·Windows에서는 Python 3.11\~3.13으로, macOS에서는 설치 파일을 만드는 Python 3.12로 테스트합니다
 (GitHub의 macOS 러너가 부족해 macOS 잡을 하나로 줄여 검사가 멈추지 않게 했습니다). 자세한 내용은 [docs/building.md](docs/building.md).
 
 ## 15. 저장소 구조

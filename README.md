@@ -1,5 +1,7 @@
 # SUYA — Antarctic Ocean Monitor
 
+**English** · [한국어](README.ko.md)
+
 [![Release](https://img.shields.io/github/v/release/jongsu-king/SUYA?label=release)](https://github.com/jongsu-king/SUYA/releases/latest)
 [![Tests](https://github.com/jongsu-king/SUYA/actions/workflows/ci.yml/badge.svg)](https://github.com/jongsu-king/SUYA/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -7,7 +9,7 @@
 ![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)
 ![Languages](https://img.shields.io/badge/UI-English%20%7C%20한국어-lightgrey)
 
-[한국어 README](README.ko.md) · [Changelog](CHANGELOG.md) · [Data sources in detail](docs/data-sources.en.md) · [Excel database layout](docs/excel-database.en.md) · [Building](docs/building.md)
+[Changelog](CHANGELOG.md) · [Data sources in detail](docs/data-sources.en.md) · [Excel database layout](docs/excel-database.en.md) · [Building](docs/building.md)
 
 **SUYA** is a desktop program for Windows, macOS and Linux that **continuously collects ocean temperature, salinity and air temperature
 for the Southern Ocean** from public data APIs, stores every value in a SQLite database, **rebuilds monthly Excel workbooks every
@@ -36,18 +38,25 @@ The same files are listed under **Assets** at the bottom of the [latest release 
 next to `SHA256SUMS.txt` and the release notes; older versions are on the [Releases page](https://github.com/jongsu-king/SUYA/releases).
 The builds are produced by [GitHub Actions](.github/workflows/release.yml) from the tagged source. They are not code-signed
 (see [First-run warnings](#2-2-first-run-warnings)).
+This README describes the `main` branch. Changes that are not in the latest release yet are listed under *Unreleased* in the [changelog](CHANGELOG.md).
 
-| Map · surface values | Air temperature · model comparison |
-|---|---|
-| ![Map tab](docs/images/en-1-water.png) | ![Air temperature tab](docs/images/en-3-air.png) |
+![Map tab: sea surface temperature around Antarctica and the surface values at a point in the Weddell Sea](docs/images/en-1-water.png)
+*Map tab with the surface values at a point in the Weddell Sea.*
 
-| Area statistics · mean profiles | Points · station observations |
+| Vertical profile · T-S diagram | Air temperature · model comparison |
 |---|---|
-| ![Area statistics](docs/images/en-5-stats.png) | ![Points](docs/images/en-6-points.png) |
+| ![Vertical profile](docs/images/en-2-profile.png) | ![Air temperature tab](docs/images/en-3-air.png) |
 
-| Vertical profile · T-S diagram (Korean UI) | Collection status · live log (Korean UI) |
+| Ion composition · chloride map from salinity | Area statistics · mean profiles |
 |---|---|
-| ![Vertical profile](docs/images/ko-2-profile.png) | ![Collection status](docs/images/ko-7-status.png) |
+| ![Ion composition tab and a chloride map derived from HYCOM salinity](docs/images/en-4-ions.png) | ![Area statistics](docs/images/en-5-stats.png) |
+
+| Points · station observations | Collection status · live log |
+|---|---|
+| ![Points](docs/images/en-6-points.png) | ![Collection status](docs/images/en-7-status.png) |
+
+The pictures were taken on 2026-12-22 (UTC) with real data from a new, empty database. The NOAA CoastWatch server answered HTTP 404 for
+SMOS and SMAP that day, which is why both show an error.
 
 ---
 
@@ -228,7 +237,7 @@ Per-source status, interval, data time, age, last run, countdown to the next run
 | File > Export CSV | All measurements / all Argo levels / current map layer / current layer ions (derived ions of every cell of a salinity layer) |
 | View > Language | English / 한국어 |
 | Collect > Collect all now (F5), Collect source | Fetch immediately |
-| Help > User guide (F1), Data sources, License, Third-party notices, About | |
+| Help > User guide (F1), Data sources, License, Third-party notices, Check for updates…, About | |
 
 ## 5. Data collected
 
