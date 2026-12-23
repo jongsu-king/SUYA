@@ -51,6 +51,10 @@ DEPTH_FIELDS = (
     ("ztmp", "sea_water_temperature", "°C", VALID_TEMP),
     ("zsal", "sea_water_salinity", "PSU", VALID_SALT),
 )
+RANGES = {
+    "sst": VALID_TEMP, "sss": VALID_SALT, "ztmp": VALID_TEMP, "zsal": VALID_SALT,
+    "atmp": VALID_AIR, "dewpoint": VALID_AIR, "slp": VALID_PRESSURE,
+}
 PLATFORM_LABEL = {
     "DRIFTING BUOYS": "표류 부이",
     "ICE BUOYS": "해빙 부이",
@@ -131,6 +135,21 @@ def stuck_hours(reports: list[dict]) -> dict[str, set[str]]:
     return stuck
 
 
+def garbled(reports: list[dict]) -> set[tuple[str, str]]:
+    """값이 깨져서 온 보고의 (플랫폼, 시각)을 찾습니다.
+
+    한 플랫폼이 한 시각에 보낸 값 가운데 물리 범위 밖인 것이 범위 안인 것보다 많으면 깨진 보고로 봅니다.
+    그런 보고에서 범위에 든 값은 우연히 든 것이라 믿을 수 없습니다.
+    """
+    tally: dict[tuple[str, str], list[int]] = defaultdict(lambda: [0, 0])
+    for report in reports:
+        for column, valid in RANGES.items():
+            value = finite(report.get(column))
+            if value is not None:
+                tally[(report["code"], report["when"])][in_range(value, *valid) is None] += 1
+    return {key for key, (good, bad) in tally.items() if bad > good}
+
+
 def _sea_rows(report: dict, common: dict) -> list[Measurement]:
     rows = []
     for column, variable, unit, valid in SURFACE_FIELDS:
@@ -168,9 +187,13 @@ def build_rows(reports: list[dict], stuck: dict[str, set[str]]) -> list[Measurem
 
     해수 값은 79°S 이북이고 멈춘 표류 부이의 것이 아닐 때만 남깁니다. 기상 값은 위치와 무관하게 범위 검사만 합니다.
     선박은 79°S 이남에 있을 수 없어서 그곳으로 들어온 선박 보고는 위치가 잘못된 것으로 보고 기상 값도 버립니다.
+    범위 밖 값이 범위 안 값보다 많은 보고는 통째로 버립니다.
     """
     kept: dict[tuple, Measurement] = {}
+    broken = garbled(reports)
     for report in reports:
+        if (report["code"], report["when"]) in broken:
+            continue
         common = {
             "source": SOURCE, "dataset": report["code"], "kind": "observation", "lat": report["lat"],
             "lon": report["lon"], "obs_time": report["when"], "quality": report["kind"] or None,

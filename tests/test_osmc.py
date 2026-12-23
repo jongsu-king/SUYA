@@ -151,6 +151,26 @@ def test_a_ship_report_placed_south_of_79_is_dropped_whole():
     }
 
 
+def test_a_report_with_more_impossible_values_than_possible_ones_is_dropped_whole():
+    """표류 부이 3269853의 2026-12-21T00:00Z 보고는 값이 대부분 범위 밖이었고, 우연히 범위에 든 수온 38.6 °C(수심 2918 m)가 저장됐습니다."""
+    buoy = "3269853,DRIFTING BUOYS (GENERIC),2026-12-21T00:00:00Z,-50.78897,-145.58147,"
+    ship = "AMOUK77,VOLUNTEER OBSERVING SHIPS,2026-11-29T06:00:00Z,-67.5,-68.1,"
+    depth = DEPTH_HEAD + "".join(buoy + line for line in (
+        "3.2,41.08999,32.66\n",
+        "304.6,13.570002,0.45999998\n",
+        "1024.5,28.83999,56.32\n",
+        "1852.5,49.1,18.279999\n",
+        "2918.3,38.6,68.479996\n",
+    ))
+    air = AIR_HEAD + buoy + "361.15,NaN,1128.5\n" + ship + "1.8,-3.2,1082.1\n"
+    reports = osmc.read_reports(depth) + osmc.read_reports(air)
+    assert osmc.garbled(reports) == {("3269853", "2026-12-21T00:00:00Z")}
+    assert {(row.dataset, row.variable, row.value) for row in osmc.build_rows(reports, {})} == {
+        ("AMOUK77", "air_temperature", 1.8),
+        ("AMOUK77", "dew_point", -3.2),
+    }
+
+
 def test_weather_values_pass_a_range_check_wherever_they_come_from():
     text = AIR_HEAD + (
         "1801608,UNCREWED SURFACE VEHICLE,2026-10-12T03:43:00Z,-53.26511,-167.42737,7.2,NaN,1015.8\n"

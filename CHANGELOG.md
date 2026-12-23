@@ -30,6 +30,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **A garbled OSMC report is dropped whole.** The drifting buoy 3269853 sent one report for
+  2026-12-21 00:00 UTC with random numbers: water at −272 to 54 °C, salinity up to 164, air at
+  361 °C, pressure 1128.5 hPa and depths down to 11,521 m. The range checks removed most of it,
+  but the values that happened to fall inside a range were stored, such as 38.6 °C at 2,918 m and
+  salinity 24.74 at 6,592 m. A report with more values outside the ranges than inside them is now
+  dropped whole. A report with one bad value among good ones is kept as before.
 - **OSMC drops a ship report placed south of 79°S.** Sea values from there were already dropped,
   but the weather values of the same report were kept. The ship VRLJ4 was stored with an air
   temperature of 29.0 °C at 80.1°S, 151.0°E on 2026-12-10, and the ship 9V3785 with 23.5 °C at
