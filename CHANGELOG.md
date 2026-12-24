@@ -30,6 +30,13 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **An OSMC report with as many impossible values as possible ones is dropped whole.** The rule
+  for garbled reports needed more values outside the ranges than inside. Three reports with one
+  of each passed it: the buoy 6406525 with air at −83.61 °C beside a pressure of 1562.2 hPa at
+  58.7°S, the buoy 7373181 with water at 27.69 °C beside 1319.0 hPa at 58.8°S, and the buoy
+  6119424 with 928.5 hPa beside water at 54.1 °C at the South Pole. The value inside its range
+  was stored each time. In 30 days of reports no other report had such a tie. A report with one
+  bad value among two or more good ones is kept as before. Rows already stored are not removed.
 - **A garbled OSMC report is dropped whole.** The drifting buoy 3269853 sent one report for
   2026-12-21 00:00 UTC with random numbers: water at −272 to 54 °C, salinity up to 164, air at
   361 °C, pressure 1128.5 hPa and depths down to 11,521 m. The range checks removed most of it,

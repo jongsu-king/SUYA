@@ -171,16 +171,41 @@ def test_a_report_with_more_impossible_values_than_possible_ones_is_dropped_whol
     }
 
 
+def test_a_report_with_as_many_impossible_values_as_possible_ones_is_dropped_whole():
+    """2026-12-21T00:00Z에 표류 부이 6406525는 기온 -83.61 °C와 해면 기압 1562.2 hPa를, 6119424는 수온 54.1 °C와 기압 928.5 hPa를 보냈습니다.
+
+    7373181은 2026-12-18T00:00Z에 수온 27.69 °C와 기압 1319.0 hPa를 보냈습니다. 범위에 든 값이 모두 저장됐습니다.
+    """
+    drifter = "6406525,DRIFTING BUOYS (GENERIC),2026-12-21T00:00:00Z,-58.72,-179.77032,"
+    pole = "6119424,MOORED BUOYS (GENERIC),2026-12-21T00:00:00Z,-89.99907,77.574295,"
+    moored = "7373181,MOORED BUOYS (GENERIC),2026-12-18T00:00:00Z,-58.8,-179.25508,"
+    ship = "AMOUK77,VOLUNTEER OBSERVING SHIPS,2026-11-29T06:00:00Z,-67.5,-68.1,"
+    sst = SST_HEAD + pole + "54.109978\n" + moored + "27.689997\n" + ship + "-0.4\n"
+    air = AIR_HEAD + (
+        drifter + "-83.61001,NaN,1562.2\n" + pole + "NaN,NaN,928.5\n" + moored + "NaN,NaN,1319.0\n"
+        + ship + "1.8,NaN,1082.1\n"
+    )
+    reports = osmc.read_reports(sst) + osmc.read_reports(air)
+    assert osmc.garbled(reports) == {
+        ("6406525", "2026-12-21T00:00:00Z"), ("6119424", "2026-12-21T00:00:00Z"), ("7373181", "2026-12-18T00:00:00Z"),
+    }
+    assert {(row.dataset, row.variable, row.value) for row in osmc.build_rows(reports, {})} == {
+        ("AMOUK77", "sea_water_temperature", -0.4),
+        ("AMOUK77", "air_temperature", 1.8),
+    }
+
+
 def test_weather_values_pass_a_range_check_wherever_they_come_from():
     text = AIR_HEAD + (
         "1801608,UNCREWED SURFACE VEHICLE,2026-10-12T03:43:00Z,-53.26511,-167.42737,7.2,NaN,1015.8\n"
         "2KZJ7DD,VOLUNTEER OBSERVING SHIPS,2026-10-15T06:00:00Z,-55.0,-60.0,3.0,4.5,868.9\n"
-        "ZSAA,VOLUNTEER OBSERVING SHIPS,2026-10-15T06:00:00Z,-70.0,-8.0,-96.0,NaN,929.8\n"
+        "ZSAA,VOLUNTEER OBSERVING SHIPS,2026-10-15T06:00:00Z,-70.0,-8.0,-96.0,-60.0,929.8\n"
         "89001,UNKNOWN,2026-10-28T06:00:00Z,-89.98,0.0,-48.2,-52.0,1071.0\n"
     )
     assert {(row.dataset, row.variable, row.value, row.level) for row in osmc.parse_rows(text)} == {
         ("1801608", "air_temperature", 7.2, "2m"),
         ("1801608", "sea_level_pressure", 1015.8, "2m"),
+        ("ZSAA", "dew_point", -60.0, "2m"),
         ("ZSAA", "sea_level_pressure", 929.8, "2m"),
         ("89001", "air_temperature", -48.2, "2m"),
         ("89001", "dew_point", -52.0, "2m"),
