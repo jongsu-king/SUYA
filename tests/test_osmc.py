@@ -16,6 +16,7 @@ from antarctic_monitor.collectors import JOBS, osmc
 from antarctic_monitor.collectors.base import Context
 from antarctic_monitor.config import DEFAULT_INTERVALS, Settings
 from antarctic_monitor.db import Measurement, Store, iso, utcnow
+from antarctic_monitor.gridutil import grid_from_triples
 from antarctic_monitor.http import HOST_LIMITS, FetchError, Fetcher
 from antarctic_monitor.i18n import msg, render, set_language
 
@@ -193,6 +194,57 @@ def test_a_report_with_as_many_impossible_values_as_possible_ones_is_dropped_who
         ("AMOUK77", "sea_water_temperature", -0.4),
         ("AMOUK77", "air_temperature", 1.8),
     }
+
+
+def _oisst():
+    cells = [(-51.875, 53.625, 3.0), (-53.125, -53.125, 7.5), (-54.375, -100.875, 8.2), (-67.375, -68.125, None)]
+    return grid_from_triples("oisst_sst", "2026-12-23T12:00:00Z", "°C", cells)
+
+
+MISPLACED = (
+    ("1401839,DRIFTING BUOYS,2026-11-29T21:00:00Z,-51.901,53.7316,", "19.07"),
+    ("WLZ9WHS,VOLUNTEER OBSERVING SHIPS,2026-12-04T12:00:00Z,-53.1,-53.1,", "18.6"),
+    ("C6DF9,SHIPS (GENERIC),2026-12-02T17:00:00Z,-54.3,-101.0,", "15.0"),
+    ("AMOUK77,VOLUNTEER OBSERVING SHIPS,2026-11-29T06:00:00Z,-67.5,-68.1,", "-0.4"),
+)
+MISPLACED_SST = SST_HEAD + "".join(f"{head}{value}\n" for head, value in MISPLACED)
+MISPLACED_AIR = AIR_HEAD + MISPLACED[1][0] + "17.1,12.6,1024.3\n" + MISPLACED[2][0] + "9.0,7.1,995.0\n"
+
+
+def test_a_report_whose_water_is_far_from_the_oisst_analysis_is_dropped_whole():
+    """표류 부이 1401839는 34~38°S에 있는데 2026-11-29T21:00Z 보고 하나가 51.9°S로 들어와 수온 19.07 °C가 저장됐습니다.
+
+    그곳의 OISST는 3.0 °C입니다. 선박 WLZ9WHS의 18.6 °C(OISST 7.5 °C)도 같은 경우입니다. 30일 보고 31,439건에서
+    차이가 7 °C를 넘은 것은 이 둘과 이미 깨진 보고로 버려지는 하나뿐이었습니다. 6.8 °C 차이인 C6DF9는 남습니다.
+    """
+    reports = osmc.read_reports(MISPLACED_SST) + osmc.read_reports(MISPLACED_AIR)
+    assert osmc.misplaced(reports, _oisst()) == {
+        ("1401839", "2026-11-29T21:00:00Z"), ("WLZ9WHS", "2026-12-04T12:00:00Z"),
+    }
+    assert osmc.misplaced(reports, None) == set()
+    assert {(row.dataset, row.variable, row.value) for row in osmc.build_rows(reports, {}, _oisst())} == {
+        ("C6DF9", "sea_water_temperature", 15.0),
+        ("C6DF9", "air_temperature", 9.0),
+        ("C6DF9", "dew_point", 7.1),
+        ("C6DF9", "sea_level_pressure", 995.0),
+        ("AMOUK77", "sea_water_temperature", -0.4),
+    }
+    assert len(osmc.build_rows(reports, {})) == 10
+
+
+async def test_collect_checks_water_against_the_stored_oisst_grid(tmp_path):
+    store = Store(tmp_path / "t.db")
+    fetcher, _ = _fetcher(_answers({"sst": MISPLACED_SST, "slp": MISPLACED_AIR}))
+    ctx = Context(store, fetcher, Settings())
+    await osmc.collect(ctx)
+    assert {row["dataset"] for row in store.iter_measurements(source="osmc")} == {"1401839", "WLZ9WHS", "C6DF9", "AMOUK77"}
+    other = Store(tmp_path / "u.db")
+    other.save_grid(_oisst())
+    await osmc.collect(Context(other, fetcher, Settings()))
+    assert {row["dataset"] for row in other.iter_measurements(source="osmc")} == {"C6DF9", "AMOUK77"}
+    await fetcher.aclose()
+    store.close()
+    other.close()
 
 
 def test_weather_values_pass_a_range_check_wherever_they_come_from():

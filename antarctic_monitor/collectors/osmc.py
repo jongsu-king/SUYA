@@ -1,7 +1,7 @@
 """NOAA OSMC가 모아 둔 GTS 실시간 현장 관측(OSMC ERDDAP).
 
 표류 부이, 해빙 부이, 선박, 무인 수상정, 계측 동물이 보낸 표층 수온·염분, 수심별 수온·염분,
-기온·이슬점·해면 기압을 받습니다. 이 자료에는 품질 플래그가 없어서 물리 범위와 위치로만 거릅니다.
+기온·이슬점·해면 기압을 받습니다. 이 자료에는 품질 플래그가 없어서 물리 범위와 위치, OISST 분석과의 차이로 거릅니다.
 Argo와 겹치는 프로파일링 플로트는 받지 않습니다.
 """
 
@@ -13,6 +13,7 @@ from datetime import datetime, timedelta, timezone
 from urllib.parse import quote
 
 from ..db import Measurement, iso, utcnow
+from ..gridutil import Grid, sample_nearest
 from ..http import FetchError, short_body
 from ..i18n import msg
 from .argo import VALID_SALT, VALID_TEMP, _no_results, parse_csv
@@ -34,6 +35,8 @@ DRIFTER = "DRIFTING BUOYS"
 SHIPS = ("VOLUNTEER OBSERVING SHIPS", "SHIPS")
 STUCK_REPORTS = 12
 STUCK_SPAN_DEG = 0.002
+SST_LAYER = "oisst_sst"
+SST_GAP = 10.0
 SEA_VARIABLES = ("sea_water_temperature", "sea_water_salinity")
 TIME_FORMAT = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z")
 HOURLY = "platform_code,time/1hour,1"
@@ -150,6 +153,25 @@ def garbled(reports: list[dict]) -> set[tuple[str, str]]:
     return {key for key, (good, bad) in tally.items() if bad and bad >= good}
 
 
+def misplaced(reports: list[dict], sst_grid: Grid | None) -> set[tuple[str, str]]:
+    """표층 수온이 그 자리의 OISST 분석과 10 °C 넘게 다른 보고의 (플랫폼, 시각)을 찾습니다.
+
+    다른 바다에 있는 플랫폼의 보고가 틀린 위치로 들어온 경우입니다. 정상 보고는 분석과 7 °C 넘게 다르지 않았습니다.
+    격자가 없거나 그 자리에 분석값이 없으면(해빙, 연안) 판단하지 않습니다.
+    """
+    if sst_grid is None:
+        return set()
+    found = set()
+    for report in reports:
+        value = in_range(finite(report.get("sst")), *VALID_TEMP)
+        if value is None:
+            continue
+        analysis = sample_nearest(sst_grid, report["lat"], report["lon"])
+        if analysis is not None and abs(value - analysis) > SST_GAP:
+            found.add((report["code"], report["when"]))
+    return found
+
+
 def _sea_rows(report: dict, common: dict) -> list[Measurement]:
     rows = []
     for column, variable, unit, valid in SURFACE_FIELDS:
@@ -182,15 +204,15 @@ def _air_rows(report: dict, common: dict) -> list[Measurement]:
     ]
 
 
-def build_rows(reports: list[dict], stuck: dict[str, set[str]]) -> list[Measurement]:
+def build_rows(reports: list[dict], stuck: dict[str, set[str]], sst_grid: Grid | None = None) -> list[Measurement]:
     """보고를 측정 행으로 바꿉니다. 같은 키가 겹치면 뒤에 온 보고의 값을 남깁니다.
 
     해수 값은 79°S 이북이고 멈춘 표류 부이의 것이 아닐 때만 남깁니다. 기상 값은 위치와 무관하게 범위 검사만 합니다.
     선박은 79°S 이남에 있을 수 없어서 그곳으로 들어온 선박 보고는 위치가 잘못된 것으로 보고 기상 값도 버립니다.
-    범위 밖 값이 범위 안 값보다 많거나 같은 보고는 통째로 버립니다.
+    범위 밖 값이 범위 안 값보다 많거나 같은 보고와, 표층 수온이 OISST 분석과 10 °C 넘게 다른 보고는 통째로 버립니다.
     """
     kept: dict[tuple, Measurement] = {}
-    broken = garbled(reports)
+    broken = garbled(reports) | misplaced(reports, sst_grid)
     for report in reports:
         if (report["code"], report["when"]) in broken:
             continue
@@ -238,7 +260,7 @@ async def collect(ctx: Context) -> CollectResult:
             raise FetchError(f"OSMC HTTP {response.status_code}: {short_body(response, 160)}")
         reports += read_reports(response.text, latest)
     stuck = stuck_hours(reports)
-    rows = build_rows(reports, stuck)
+    rows = build_rows(reports, stuck, ctx.store.load_grid(SST_LAYER))
     saved = ctx.store.upsert_measurements(rows)
     for code, hours in stuck.items():
         spans = [(f"{hour}:00:00Z", f"{hour}:59:59Z") for hour in sorted(hours)]

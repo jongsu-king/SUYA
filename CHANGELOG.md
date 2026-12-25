@@ -30,6 +30,13 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **An OSMC report placed in the wrong sea is dropped.** The drifting buoy 1401839 floats between
+  34°S and 38°S, but one of its reports arrived at 51.9°S and its water at 19.07 °C was stored
+  there, where the OISST analysis has 3.0 °C. The ship WLZ9WHS did the same with 18.6 °C at 53.1°S
+  beside an analysis of 7.5 °C. A report whose surface water differs from the latest stored OISST
+  grid by more than 10 °C is now dropped whole. In 30 days of reports no sound report differed by
+  more than 7 °C. Where the grid has no value, under sea ice or at the coast, nothing is checked.
+  Rows already stored are not removed.
 - **An OSMC report with as many impossible values as possible ones is dropped whole.** The rule
   for garbled reports needed more values outside the ranges than inside. Three reports with one
   of each passed it: the buoy 6406525 with air at −83.61 °C beside a pressure of 1562.2 hPa at
