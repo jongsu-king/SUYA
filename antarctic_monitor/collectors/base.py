@@ -11,6 +11,10 @@ from ..http import Fetcher
 
 SEA_LAT_MIN = -79.0
 """해수 값을 받는 남쪽 한계. 그보다 남쪽은 빙붕이나 대륙 위라 위치가 잘못된 보고로 봅니다."""
+SST_LAYER = "oisst_sst"
+"""현장 표층 수온을 견주는 OISST 분석 격자의 층 이름."""
+SST_GAP = 10.0
+"""표층 수온이 그 자리의 OISST 분석과 이보다 크게(°C) 다르면 위치가 잘못된 보고로 봅니다."""
 
 
 @dataclass

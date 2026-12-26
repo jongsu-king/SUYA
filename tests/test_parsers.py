@@ -360,6 +360,50 @@ def test_gosud_drops_sea_values_south_of_79s():
     assert [(r.dataset, r.lat, r.value) for r in gosud.parse_rows(text)] == [("ROSS", -78.6, -1.7)]
 
 
+GOSUD_MISPLACED = (
+    "ship_call_sign,time,latitude,longitude,SSTP,SSTP_QC,SSPS,SSPS_QC\n,UTC,,,,,,\n"
+    "WLZ9WHS,2026-12-04T12:00:00Z,-53.1,-53.1,18.6,1,35.9,1\n"
+    "C6DF9,2026-12-02T17:00:00Z,-54.3,-101.0,15.0,1,NaN,0\n"
+    "LAGZ8,2026-12-18T19:00:00Z,-67.5,-68.1,4.9,1,NaN,0\n"
+)
+
+
+def _gosud_oisst():
+    from antarctic_monitor.gridutil import grid_from_triples
+
+    cells = [(-53.125, -53.125, 7.6), (-54.375, -100.875, 8.5), (-67.375, -68.125, None)]
+    return grid_from_triples("oisst_sst", "2026-12-24T12:00:00Z", "°C", cells)
+
+
+def test_gosud_drops_a_report_whose_water_is_far_from_the_oisst_analysis():
+    """선박 WLZ9WHS의 2026-12-04T12:00Z 수온 18.6 °C가 53.1°S, 플래그 1로 들어와 저장됐습니다. 그곳의 OISST는 7.6 °C입니다.
+
+    저장된 30일 수온 635건에서 차이가 7 °C를 넘은 것은 이것뿐이었습니다. 6.5 °C 차이인 C6DF9와 분석값이 없는 자리의 값은 남습니다.
+    """
+    kept = gosud.parse_rows(GOSUD_MISPLACED, _gosud_oisst())
+    assert [(r.dataset, r.variable, r.value) for r in kept] == [
+        ("C6DF9", "sea_water_temperature", 15.0), ("LAGZ8", "sea_water_temperature", 4.9),
+    ]
+    assert len(gosud.parse_rows(GOSUD_MISPLACED)) == 4
+
+
+async def test_gosud_collect_checks_water_against_the_stored_oisst_grid(tmp_path):
+    import httpx
+
+    from antarctic_monitor.collectors.base import Context
+    from antarctic_monitor.config import Settings
+    from antarctic_monitor.db import Store
+
+    store = Store(tmp_path / "t.db")
+    store.save_grid(_gosud_oisst())
+    fetcher, _ = _argo_fetcher(lambda request: httpx.Response(200, text=GOSUD_MISPLACED))
+    result = await gosud.collect(Context(store, fetcher, Settings()))
+    assert result.rows == 2
+    assert {row["dataset"] for row in store.iter_measurements(source="gosud")} == {"C6DF9", "LAGZ8"}
+    await fetcher.aclose()
+    store.close()
+
+
 async def test_gosud_unknown_dataset_is_a_failure_and_not_an_empty_answer(tmp_path):
     import httpx
 

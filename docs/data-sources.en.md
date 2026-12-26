@@ -127,6 +127,7 @@ Sources in parentheses are not scheduled; they are called only when a point is i
 - Request: `latitude<=-50&time>=now-30days&orderByLimit("ship_call_sign,time/1hour,1")` — one point per ship per hour.
 - QC 1 and 2 only. Real case: 26 °C at 59°S with flag 4.
 - Only values north of 79°S are kept (the same limit as OSMC). Real case: 24 °C from the ship VRLJ4, passing near 8°S, came in at latitude −80.1° with flag 1 (2026-12-10).
+- A report whose water differs from the latest stored OISST grid by more than 10 °C is dropped with its salinity (the same rule as OSMC). Without a grid, or where the grid has no value (sea ice, coast), nothing is checked. Real case: 18.6 °C from the ship WLZ9WHS came in at 53.1°S with flag 1 (2026-12-04, OISST 7.6 °C).
 - Only ships with a thermosalinograph report salinity.
 
 ## 7. OSMC — real-time in situ reports from the GTS

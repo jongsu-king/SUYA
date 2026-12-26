@@ -17,7 +17,7 @@ from ..gridutil import Grid, sample_nearest
 from ..http import FetchError, short_body
 from ..i18n import msg
 from .argo import VALID_SALT, VALID_TEMP, _no_results, parse_csv
-from .base import SEA_LAT_MIN, CollectResult, Context, finite, in_range, to_iso_utc
+from .base import SEA_LAT_MIN, SST_GAP, SST_LAYER, CollectResult, Context, finite, in_range, to_iso_utc
 from .metar import VALID_AIR
 
 BASE = "https://osmc.noaa.gov/erddap/tabledap/OSMC_30day.csv"
@@ -35,8 +35,6 @@ DRIFTER = "DRIFTING BUOYS"
 SHIPS = ("VOLUNTEER OBSERVING SHIPS", "SHIPS")
 STUCK_REPORTS = 12
 STUCK_SPAN_DEG = 0.002
-SST_LAYER = "oisst_sst"
-SST_GAP = 10.0
 SEA_VARIABLES = ("sea_water_temperature", "sea_water_salinity")
 TIME_FORMAT = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z")
 HOURLY = "platform_code,time/1hour,1"

@@ -30,6 +30,13 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **A GOSUD report placed in the wrong sea is dropped.** The check that drops an OSMC report whose
+  water is far from the OISST analysis did not cover GOSUD, where the same ships report. The ship
+  WLZ9WHS came in at 53.1°S with 18.6 °C and a good flag, beside an analysis of 7.6 °C, and the
+  value was stored. A GOSUD report whose water differs from the latest stored OISST grid by more
+  than 10 °C is now dropped with its salinity. In 30 days of stored GOSUD water no other value
+  differed by more than 7 °C. Where the grid has no value nothing is checked. Rows already stored
+  are not removed.
 - **An OSMC report placed in the wrong sea is dropped.** The drifting buoy 1401839 floats between
   34°S and 38°S, but one of its reports arrived at 51.9°S and its water at 19.07 °C was stored
   there, where the OISST analysis has 3.0 °C. The ship WLZ9WHS did the same with 18.6 °C at 53.1°S
