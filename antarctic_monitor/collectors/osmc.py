@@ -38,11 +38,12 @@ STUCK_SPAN_DEG = 0.002
 SEA_VARIABLES = ("sea_water_temperature", "sea_water_salinity")
 TIME_FORMAT = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z")
 HOURLY = "platform_code,time/1hour,1"
+FLOOR = -1000
 QUERIES = (
-    ("observation_depth,ztmp,zsal", "ztmp>=-5", "platform_code,observation_depth,time/1hour,1"),
-    ("sst", "sst>=-5", HOURLY),
-    ("sss", "sss>=0", HOURLY),
-    ("atmp,dewpoint,slp", "slp>=800", HOURLY),
+    ("observation_depth,ztmp,zsal", f"ztmp>={FLOOR}", "platform_code,observation_depth,time/1hour,1"),
+    ("sst", f"sst>={FLOOR}", HOURLY),
+    ("sss", f"sss>={FLOOR}", HOURLY),
+    ("atmp,dewpoint,slp", f"slp>={FLOOR}", HOURLY),
 )
 SURFACE_FIELDS = (
     ("sst", "sea_water_temperature", "°C", VALID_TEMP),
@@ -81,7 +82,10 @@ def platform_label(kind: str | None) -> str:
 
 
 def query_url(columns: str, floor: str, thin: str, days: int) -> str:
-    """결측을 뜻하는 NaN은 조건으로 걸 수 없어서 값의 아래 한계를 조건으로 씁니다."""
+    """결측을 뜻하는 NaN은 조건으로 걸 수 없어서 값의 아래 한계를 조건으로 씁니다.
+
+    한계는 어떤 값보다도 낮게 둡니다. 범위 밖 값도 도착해야 깨진 보고를 알아볼 수 있습니다.
+    """
     parts = [
         f"platform_code,platform_type,time,latitude,longitude,{columns}",
         quote(f"latitude<={LAT_MAX}", safe="=_-."),

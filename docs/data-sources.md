@@ -137,13 +137,13 @@ SUYA가 호출하는 모든 원격 서비스, 정확한 요청 형태, 받아 �
 
   | 받는 열 | 값 조건 | 솎기 |
   |---|---|---|
-  | `observation_depth,ztmp,zsal` | `ztmp>=-5` | `orderByLimit("platform_code,observation_depth,time/1hour,1")` |
-  | `sst` | `sst>=-5` | `orderByLimit("platform_code,time/1hour,1")` |
-  | `sss` | `sss>=0` | 같음 |
-  | `atmp,dewpoint,slp` | `slp>=800` | 같음 |
+  | `observation_depth,ztmp,zsal` | `ztmp>=-1000` | `orderByLimit("platform_code,observation_depth,time/1hour,1")` |
+  | `sst` | `sst>=-1000` | `orderByLimit("platform_code,time/1hour,1")` |
+  | `sss` | `sss>=-1000` | 같음 |
+  | `atmp,dewpoint,slp` | `slp>=-1000` | 같음 |
 
   - 플랫폼마다(수심별 값은 수심마다) 1시간에 1점으로 줄입니다.
-  - 빈 값(NaN)을 `!=NaN`으로 거르면 서버가 500을 돌려줍니다. 그래서 값의 아래 한계를 조건으로 씁니다. 이 때문에 수온 없이 염분만 있는 수심 보고와 기압 없이 기온만 있는 기상 보고는 받지 못합니다.
+  - 빈 값(NaN)을 `!=NaN`으로 거르면 서버가 500을 돌려줍니다. 그래서 값의 아래 한계를 조건으로 씁니다. 한계는 어떤 값보다도 낮은 −1000입니다. 한계가 물리 범위에 가까우면 깨진 보고의 범위 밖 값이 서버에서 걸러져, 우연히 범위에 든 값만 도착합니다(표류 부이 4784508의 2026-12-25 00:00 UTC 보고는 수온 −161.37 °C와 해면 기압 922.2 hPa였고, `sst>=-5`일 때는 기압만 도착해 저장됐습니다). 빈 값을 거르는 방식이라 수온 없이 염분만 있는 수심 보고와 기압 없이 기온만 있는 기상 보고는 받지 못합니다.
   - 서버가 데이터셋을 잠시 찾지 못해 내는 404는 "관측 없음"이 아니라 실패로 기록합니다. "Your query produced no matching results"일 때만 빈 결과로 봅니다.
 - 기간: 하루에 한 번은 30일 전체를, 그 사이에는 최근 3일만 받습니다(`kv`의 `osmc:last_full`). 늦게 들어온 보고는 다음 전체 수집 때 채워집니다.
 - **품질 규칙** (`osmc.read_reports`, `osmc.stuck_hours`, `osmc.build_rows`): 이 데이터셋에는 QC 플래그가 없습니다. 그래서 범위와 위치로만 거릅니다.

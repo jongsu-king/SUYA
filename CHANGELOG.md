@@ -30,6 +30,14 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **A garbled OSMC report is recognised when its impossible values are below the old request
+  limits.** The requests asked the server only for water at −5 °C or more, salinity at 0 or more
+  and pressure at 800 hPa or more, so the server removed such values before the check for garbled
+  reports could count them. The drifting buoy 4784508 reported water at −161.37 °C and a pressure
+  of 922.2 hPa for 2026-12-25 00:00 UTC; only the pressure arrived and it was stored. The requests
+  now use −1000 as the limit, which only leaves out missing values, and the impossible values are
+  still dropped after download. A 30-day collection receives about 420 more lines out of 74,000.
+  Rows already stored are not removed.
 - **A GOSUD report placed in the wrong sea is dropped.** The check that drops an OSMC report whose
   water is far from the OISST analysis did not cover GOSUD, where the same ships report. The ship
   WLZ9WHS came in at 53.1°S with 18.6 °C and a good flag, beside an analysis of 7.6 °C, and the

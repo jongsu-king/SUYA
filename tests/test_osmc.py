@@ -91,14 +91,14 @@ def test_osmc_is_a_scheduled_source():
 
 
 def test_query_url_uses_a_numeric_floor_and_thins_on_the_server():
-    url = osmc.query_url("sst", "sst>=-5", osmc.HOURLY, 3)
+    url = osmc.query_url(*osmc.QUERIES[1], 3)
     assert url.startswith(osmc.BASE + "?platform_code,platform_type,time,latitude,longitude,sst&")
     assert " " not in url and '"' not in url and "<" not in url and ">" not in url
     query = unquote(url)
     assert "&latitude<=-50.0&" in query
     assert "&time>=now-3days&" in query
     assert '&platform_type!="PROFILING FLOATS AND GLIDERS"&' in query
-    assert "&sst>=-5&" in query
+    assert "&sst>=-1000&" in query
     assert query.endswith('&orderByLimit("platform_code,time/1hour,1")')
     assert "NaN" not in query
 
@@ -194,6 +194,25 @@ def test_a_report_with_as_many_impossible_values_as_possible_ones_is_dropped_who
         ("AMOUK77", "sea_water_temperature", -0.4),
         ("AMOUK77", "air_temperature", 1.8),
     }
+
+
+def test_the_queries_let_an_impossible_value_reach_the_garbled_check():
+    """2026-12-25T00:00Z에 표류 부이 4784508은 수온 -161.37 °C와 해면 기압 922.2 hPa를 보냈습니다.
+
+    질의 조건 ``sst>=-5``가 수온을 서버에서 걸러서 기압만 도착했고, 깨진 보고인 줄 모른 채 922.2 hPa가 저장됐습니다.
+    서버가 하듯 질의마다 값 조건에 맞는 행만 돌려줍니다.
+    """
+    place = "4784508,DRIFTING BUOYS (GENERIC),2026-12-25T00:00:00Z,-58.8,-179.85606,"
+    sent = {"sst": -161.37, "slp": 922.2}
+    answers = {"sst": SST_HEAD + place + "-161.37\n", "atmp,dewpoint,slp": AIR_HEAD + place + "NaN,NaN,922.2\n"}
+    reports = []
+    for columns, floor, _thin in osmc.QUERIES:
+        column, limit = floor.split(">=")
+        assert float(limit) <= -1000
+        if column in sent and sent[column] >= float(limit):
+            reports += osmc.read_reports(answers[columns])
+    assert osmc.garbled(reports) == {("4784508", "2026-12-25T00:00:00Z")}
+    assert osmc.build_rows(reports, {}) == []
 
 
 def _oisst():

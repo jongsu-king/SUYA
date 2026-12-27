@@ -139,13 +139,13 @@ Sources in parentheses are not scheduled; they are called only when a point is i
 
   | Columns | Value constraint | Thinning |
   |---|---|---|
-  | `observation_depth,ztmp,zsal` | `ztmp>=-5` | `orderByLimit("platform_code,observation_depth,time/1hour,1")` |
-  | `sst` | `sst>=-5` | `orderByLimit("platform_code,time/1hour,1")` |
-  | `sss` | `sss>=0` | same |
-  | `atmp,dewpoint,slp` | `slp>=800` | same |
+  | `observation_depth,ztmp,zsal` | `ztmp>=-1000` | `orderByLimit("platform_code,observation_depth,time/1hour,1")` |
+  | `sst` | `sst>=-1000` | `orderByLimit("platform_code,time/1hour,1")` |
+  | `sss` | `sss>=-1000` | same |
+  | `atmp,dewpoint,slp` | `slp>=-1000` | same |
 
   - One point per platform per hour (per depth for the depth values).
-  - Filtering missing values with `!=NaN` makes the server answer 500, so a lower bound on the value is used instead. As a result, depth reports with salinity but no temperature and weather reports with air temperature but no pressure are not fetched.
+  - Filtering missing values with `!=NaN` makes the server answer 500, so a lower bound on the value is used instead. The bound is −1000, below any value. With a bound near the physical range the server removes the impossible values of a garbled report and only the value that happens to be possible arrives (the drifting buoy 4784508 reported water at −161.37 °C and a pressure of 922.2 hPa for 2026-12-25 00:00 UTC; with `sst>=-5` only the pressure arrived and was stored). Because missing values are filtered this way, depth reports with salinity but no temperature and weather reports with air temperature but no pressure are not fetched.
   - A 404 the server sends when it briefly cannot find the dataset is recorded as a failure, not as "no observations". Only "Your query produced no matching results" counts as an empty result.
 - Window: the full 30 days once a day and only the last 3 days in between (`osmc:last_full` in `kv`). Reports that arrive late are filled in by the next full collection.
 - **Quality rules** (`osmc.read_reports`, `osmc.stuck_hours`, `osmc.build_rows`): the dataset carries no QC flags, so values are screened by range and position only.
