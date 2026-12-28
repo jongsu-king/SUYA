@@ -311,6 +311,31 @@ def test_generic_platform_types_count_as_floats_and_drifters():
     assert osmc.build_rows(reports, stuck) == []
 
 
+async def test_a_float_the_argo_source_already_stores_is_left_out(tmp_path):
+    """2026-12-28 앱 DB에 종류가 'UNKNOWN'으로 온 Argo 플로트 7902160의 층별 값 998행이 Argo 프로파일과 같은 시각으로 들어 있던 일에서 왔습니다."""
+    text = (
+        SST_HEAD
+        + "7902160,UNKNOWN,2026-12-18T11:31:00Z,-62.8,14.5,-1.2\n"
+        + "8901250,UNKNOWN,2026-12-02T09:37:00Z,-60.0,20.0,0.5\n"
+        + "5601711,DRIFTING BUOYS,2026-12-20T21:00:00Z,-50.6312,-90.176,9.4\n"
+    )
+    reports = osmc.read_reports(text)
+    assert {row.dataset for row in osmc.build_rows(reports, {})} == {"7902160", "8901250", "5601711"}
+    assert {row.dataset for row in osmc.build_rows(reports, {}, floats={"7902160"})} == {"8901250", "5601711"}
+    store = Store(tmp_path / "t.db")
+    assert store.argo_platforms() == set()
+    store.upsert_argo_listing([{
+        "platform": "7902160", "cycle": 1, "time": "2026-12-18T11:31:00Z", "lat": -62.8, "lon": 14.5, "data_mode": "R",
+        "position_qc": "1", "surface_temp": -1.2, "surface_salt": 34.0,
+    }])
+    assert store.argo_platforms() == {"7902160"}
+    fetcher, _ = _fetcher(_answers({"sst": text}))
+    await osmc.collect(Context(store, fetcher, Settings()))
+    assert {row["dataset"] for row in store.iter_measurements(source="osmc")} == {"8901250", "5601711"}
+    await fetcher.aclose()
+    store.close()
+
+
 def test_only_the_hours_a_drifter_stood_still_are_dropped():
     moving = "".join(
         f"2802071,DRIFTING BUOYS,2026-10-20T{hour:02d}:30:00Z,{-62.5 - 0.1 * hour:.5f},-58.00000,1.5\n" for hour in (12, 13)

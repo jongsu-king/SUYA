@@ -30,6 +30,13 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **An Argo float that OSMC lists under another platform type is no longer stored twice.** The
+  request leaves out `PROFILING FLOATS AND GLIDERS` because the Argo source covers them, but OSMC
+  sends some floats as `UNKNOWN`. The float 7902160 had 998 depth values stored from OSMC for
+  2026-12-18 11:31 UTC, the time of the profile the Argo source had stored. A report whose
+  platform number already has profiles stored by the Argo source is now dropped. In a 30-day
+  collection that was 4,391 of 72,610 lines, from five floats. A float the Argo source has not
+  stored is kept. Rows already stored are not removed.
 - **A garbled OSMC report is recognised when its impossible values are below the old request
   limits.** The requests asked the server only for water at −5 °C or more, salinity at 0 or more
   and pressure at 800 hPa or more, so the server removed such values before the check for garbled

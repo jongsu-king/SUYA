@@ -826,6 +826,11 @@ class Store:
             ).fetchall()
         return [dict(r) for r in rows]
 
+    def argo_platforms(self) -> set[str]:
+        """프로파일이 저장된 Argo 플로트의 플랫폼 번호."""
+        with self._lock:
+            return {row[0] for row in self._conn.execute("SELECT DISTINCT platform FROM argo_profiles")}
+
     def argo_count_missing(self) -> int:
         with self._lock:
             return self._conn.execute("SELECT COUNT(*) FROM argo_profiles WHERE levels_json IS NULL").fetchone()[0]
