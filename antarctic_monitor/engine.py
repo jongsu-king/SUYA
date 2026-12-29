@@ -265,6 +265,7 @@ class Engine:
                 status = "error"
                 unreachable = isinstance(exc, Unreachable)
                 result.message = failure_message(exc, timeout)
+                result.data_time = getattr(exc, "data_time", None)
                 repeated = unreachable and name in self._offline
                 log.log(
                     logging.DEBUG if repeated else logging.WARNING, "수집 실패 %s: %s", name, render(result.message)

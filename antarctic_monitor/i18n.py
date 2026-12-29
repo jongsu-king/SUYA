@@ -35,6 +35,7 @@ EN: dict[str, str] = {
     "최근 {days}일 프로파일 {listed}개, 층별 값 {fetched}개 수신, 대기 {remaining}개":
         "{listed} profiles in {days} days, {fetched} fetched, {remaining} queued",
     "Argo 프로파일을 받지 못했습니다: {error}": "Could not fetch Argo profiles: {error}",
+    "프로파일 목록 {listed}개는 저장했지만 층별 값을 받지 못했습니다: {error}": "Stored the list of {listed} profiles but could not fetch their levels: {error}",
     "Argo 목록이 비어 있습니다": "The Argo list came back empty",
     "최근 30일 이 해역의 선박 관측 없음": "No ship observations here in the last 30 days",
     "선박 {n}척": "{n} ships",

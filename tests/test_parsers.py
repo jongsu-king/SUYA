@@ -166,6 +166,35 @@ async def test_argo_collect_keeps_profiles_open_while_the_dataset_is_missing(tmp
     store.close()
 
 
+async def test_argo_run_without_levels_says_the_list_was_stored(tmp_path):
+    import httpx
+
+    from antarctic_monitor.collectors.base import Context
+    from antarctic_monitor.config import Settings
+    from antarctic_monitor.db import Store
+    from antarctic_monitor.engine import Engine, EventBus
+    from antarctic_monitor.i18n import render
+
+    def answer(request):
+        if "orderByMin" in request.url.query.decode():
+            return httpx.Response(200, text=ARGO_LISTING)
+        return httpx.Response(404, text=ERDDAP_UNKNOWN_DATASET)
+
+    fetcher, _ = _argo_fetcher(answer)
+    store = Store(tmp_path / "t.db")
+    [listed] = argo.parse_listing(ARGO_LISTING)
+    await Engine(Context(store, fetcher, Settings()), EventBus(), ["argo"]).run_once("argo")
+    assert _argo_points(store)
+    state = store.source_states()["argo"]
+    assert state["last_status"] == "error" and state["last_success"] is None and state["consecutive_errors"] == 1
+    assert state["data_time"] == listed["time"]
+    text = render(state["last_message"])
+    assert text.startswith("프로파일 목록 1개는 저장했지만 층별 값을 받지 못했습니다: ")
+    assert "unknown datasetID" in text
+    await fetcher.aclose()
+    store.close()
+
+
 ARGO_LEVELS_78 = (
     ARGO_RANGE_HEADER
     + "78,A,R,5.5,1,-1.2,1,33.9,1,NaN,,NaN,,NaN,\n"

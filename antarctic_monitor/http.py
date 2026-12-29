@@ -33,7 +33,12 @@ RETRYABLE_STATUS = {500, 502, 503, 504}
 
 
 class FetchError(Exception):
-    """요청이 재시도 후에도 실패했습니다."""
+    """요청이 재시도 후에도 실패했습니다.
+
+    ``data_time``은 실패하기 전에 저장한 자료의 최신 시각입니다. 저장한 것이 없으면 None입니다.
+    """
+
+    data_time: str | None = None
 
 
 class Unreachable(FetchError):

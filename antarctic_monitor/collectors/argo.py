@@ -276,6 +276,7 @@ async def collect(ctx: Context) -> CollectResult:
 
     이 해역의 30일치 목록은 평소 수백 개이므로, 통째로 비면 정상 결과가 아니라 실패로 기록합니다.
     표층 측정 행은 층별 값에서 고르고, 층별 값이 아직 없는 프로파일만 목록의 임시값으로 적습니다.
+    층별 값을 하나도 받지 못하면 실패로 기록하되, 이미 저장한 목록의 수와 최신 시각을 함께 남깁니다.
     """
     repaired = repair_surface(ctx.store)
     listing = await fetch_listing(ctx.fetcher)
@@ -316,5 +317,9 @@ async def collect(ctx: Context) -> CollectResult:
     if repaired:
         message = join(message, msg("표층 값 {n}개를 층별 값으로 바로잡음", n=repaired))
     if pending and fetched == 0 and empty == 0 and failed:
-        raise FetchError(msg("Argo 프로파일을 받지 못했습니다: {error}", error=str(failed[0])))
+        failure = FetchError(
+            msg("프로파일 목록 {listed}개는 저장했지만 층별 값을 받지 못했습니다: {error}", listed=len(listing), error=str(failed[0]))
+        )
+        failure.data_time = latest
+        raise failure
     return CollectResult(rows=fetched, data_time=latest, message=message, backlog=remaining > 0 and fetched > 0)

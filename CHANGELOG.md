@@ -30,6 +30,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **An Argo run that stored new profiles but no levels no longer reads as if nothing arrived.** On
+  2026-12-28 at 23:28 UTC the list arrived and 40 new profiles were stored with their surface
+  values, then every request for levels got an HTTP 503. The run said `Could not fetch Argo
+  profiles` and the source table kept the data time of the day before, 2026-12-27 15:49 UTC,
+  instead of 2026-12-28 19:20 UTC. Such a run is still an error and is retried as before, but its
+  message now says that the list was stored and the data time is that of the newest listed profile.
 - **An Argo float that OSMC lists under another platform type is no longer stored twice.** The
   request leaves out `PROFILING FLOATS AND GLIDERS` because the Argo source covers them, but OSMC
   sends some floats as `UNKNOWN`. The float 7902160 had 998 depth values stored from OSMC for
