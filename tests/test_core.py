@@ -26,7 +26,7 @@ from antarctic_monitor.engine import (
 )
 from antarctic_monitor.geo import haversine_km, normalize_lon, parse_location_url
 from antarctic_monitor.gridutil import find_nearest_valid, grid_from_triples, grid_stats, sample_nearest
-from antarctic_monitor.http import CONNECT_TIMEOUT, DEFAULT_HOST_LIMIT, FetchError, Fetcher, RateLimited, Unreachable, failure_of
+from antarctic_monitor.http import CONNECT_TIMEOUT, DEFAULT_HOST_LIMIT, FetchError, Fetcher, RateLimited, Unreachable, failure_of, short_body
 from antarctic_monitor.i18n import msg, render, set_language
 
 
@@ -601,6 +601,34 @@ async def test_fetcher_does_not_retry_rate_limit():
         await fetcher.get_text("https://x.test/")
     assert calls["count"] == 1
     await fetcher.aclose()
+
+
+async def test_rate_limit_message_shows_an_html_fragment_as_plain_text():
+    body = (
+        "Votre trafic vers ce service a &eacute;t&eacute; temporairement limit&eacute;.<br/><br/>"
+        "Cette limitation est automatique : elle se d&eacute;clenche lorsque le volume ou la cadence "
+        "des requ&ecirc;tes d&eacute;passe un seuil."
+    )
+    fetcher = Fetcher(httpx.AsyncClient(transport=httpx.MockTransport(lambda r: httpx.Response(429, text=body))), backoff=0.0)
+    with pytest.raises(RateLimited) as caught:
+        await fetcher.get_text("https://x.test/")
+    await fetcher.aclose()
+    assert str(caught.value) == (
+        "Votre trafic vers ce service a été temporairement limité. Cette limitation est automatique : "
+        "elle se déclenche lorsque le volume ou la cadence des requêtes dépasse un seuil."
+    )
+
+
+@pytest.mark.parametrize(
+    ("body", "expected"),
+    [
+        ('Error { code=404; message="no data for latitude<=-50&time>=now-30days"; }',) * 2,
+        ("limit &lt;br&gt; &amp; more", "limit <br> & more"),
+        ("<html><head><title>429 Trop de requ&ecirc;tes</title></head></html>", "Trop de requêtes"),
+    ],
+)
+def test_short_body_keeps_comparisons_and_reads_entities(body, expected):
+    assert short_body(httpx.Response(429, text=body)) == expected
 
 
 async def test_windy_disabled_without_key(store):

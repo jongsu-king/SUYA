@@ -30,6 +30,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **A call limit notice written in HTML is shown as plain text.** On 2026-12-29 at 11:50 UTC the
+  Ifremer server answered GOSUD with an HTTP 429 and a French notice, and the source table showed it
+  as `a &eacute;t&eacute; temporairement limit&eacute;.<br/><br/>Cette limitation`. Tags inside an
+  error message are now removed and character references are read before the message is shortened, so
+  more of the text fits too.
 - **An Argo run that stored new profiles but no levels no longer reads as if nothing arrived.** On
   2026-12-28 at 23:28 UTC the list arrived and 40 new profiles were stored with their surface
   values, then every request for levels got an HTTP 503. The run said `Could not fetch Argo

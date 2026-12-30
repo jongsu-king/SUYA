@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import html
 import logging
 import re
 from pathlib import Path
@@ -30,6 +31,8 @@ DEFAULT_HOST_LIMIT = 4
 INTERACTIVE_LIMIT = 2
 CONNECT_TIMEOUT = 20.0
 RETRYABLE_STATUS = {500, 502, 503, 504}
+HTML_TAG = re.compile(r"</?(?:a|b|br|div|em|h[1-6]|hr|i|li|ol|p|span|strong|ul)(?:\s[^<>]*)?/?>", re.IGNORECASE)
+HTML_ENTITY = re.compile(r"&#?\w+;")
 
 
 class FetchError(Exception):
@@ -191,9 +194,13 @@ def _range_start(response: httpx.Response) -> int | None:
 
 
 def short_body(response: httpx.Response, limit: int = 200) -> str:
-    """오류 응답 본문을 한 줄로 줄입니다. HTML 오류 페이지는 태그 대신 제목만 남기고, 제목 앞의 상태 코드는 뗍니다."""
+    """오류 응답 본문을 한 줄로 줄입니다. HTML 오류 페이지는 태그 대신 제목만 남기고, 제목 앞의 상태 코드는 뗍니다.
+
+    글 속에 섞인 HTML 태그는 빈칸으로, ``&eacute;`` 같은 문자 참조는 그 글자로 바꾼 뒤에 길이를 자릅니다.
+    """
     text = " ".join(response.text.split())
     if text[:1] == "<":
         title = re.search(r"<title[^>]*>(.*?)</title>", text, re.IGNORECASE | re.DOTALL)
         text = re.sub(rf"^{response.status_code}\s+", "", title.group(1).strip()) if title else ""
-    return text[:limit]
+    text = HTML_ENTITY.sub(lambda found: html.unescape(found.group()), HTML_TAG.sub(" ", text))
+    return " ".join(text.split())[:limit]
