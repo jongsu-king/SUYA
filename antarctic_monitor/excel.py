@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import asyncio
+import errno
 import json
 import math
 import os
@@ -20,6 +21,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import traceback
 from collections import defaultdict
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -95,6 +97,29 @@ GRID_ION_NOTE = (
     "칸마다 환산해 평균한 값과 같음. 평균 염분은 소수 셋째 자리까지 저장된 값이고, 짝이 되는 수온이 없어 mmol/L 은 없음"
 )
 GRID_AREA_LABELS = {GRID_ALL: "남극해 전체 (60°S 이남)", **{key: name for key, name, *_ in SECTORS}}
+
+
+def explained(kind: type[OSError], text: str, **kwargs) -> OSError:
+    """원인을 설명한 오류. 글은 현재 언어로 쓰고, 어느 언어로든 보여 줄 수 있는 형태를 ``stored``에 함께 둡니다."""
+    error = kind(tr(text, **kwargs))
+    error.stored = msg(text, **kwargs)
+    return error
+
+
+def failure_text(exc: BaseException) -> str:
+    """저장 실패를 수집 기록에 남길 글로 바꿉니다. 원인을 아는 실패는 언어 중립 형태이고, 나머지는 예외 이름과 글입니다.
+
+    xlsxwriter는 파일을 묶다가 난 오류를 자기 예외로 바꾸므로, 디스크가 찼는지는 앞선 예외까지 봅니다.
+    """
+    stored = getattr(exc, "stored", None)
+    if stored:
+        return stored
+    cause: BaseException | None = exc
+    while cause is not None:
+        if isinstance(cause, OSError) and cause.errno == errno.ENOSPC:
+            return msg("디스크가 가득 차 엑셀 파일을 저장하지 못했습니다")
+        cause = cause.__cause__ or cause.__context__
+    return traceback.format_exception_only(exc)[-1].strip()
 
 
 def parse_time(text: str) -> datetime:
@@ -202,7 +227,9 @@ class Book:
             try:
                 os.replace(self.temp, self.path)
             except PermissionError as exc:
-                raise PermissionError(tr("{name} 파일이 열려 있어 저장하지 못했습니다", name=self.path.name)) from exc
+                raise explained(
+                    PermissionError, "{name} 파일이 열려 있어 저장하지 못했습니다", name=self.path.name,
+                ) from exc
         finally:
             self.discard()
 
@@ -674,11 +701,9 @@ def require_space(directory: Path, months: list[str], scratch: Path | None = Non
         volume[2] += need
     for place, free, need in volumes.values():
         if free < need:
-            raise OSError(
-                tr(
-                    "저장할 공간이 부족합니다: {path} 여유 {free} MB, 필요 {need} MB",
-                    path=place, free=free // MIB, need=-(-need // MIB),
-                )
+            raise explained(
+                OSError, "저장할 공간이 부족합니다: {path} 여유 {free} MB, 필요 {need} MB",
+                path=str(place), free=free // MIB, need=-(-need // MIB),
             )
 
 

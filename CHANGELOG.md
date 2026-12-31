@@ -30,6 +30,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **A failed Excel save names its cause in plain words and in the chosen language.** On 2026-12-30 at
+  09:47 UTC the disk filled up during a save and the source table showed `FetchError: OSError:
+  [Errno 28] No space left on device`. It now says that the Excel files could not be saved because the
+  disk is full. The messages for too little free space and for a workbook that is open no longer start
+  with `FetchError: OSError:` or `FetchError: PermissionError:`, and they follow a later change of the
+  display language.
 - **A call limit notice written in HTML is shown as plain text.** On 2026-12-29 at 11:50 UTC the
   Ifremer server answered GOSUD with an HTTP 429 and a French notice, and the source table showed it
   as `a &eacute;t&eacute; temporairement limit&eacute;.<br/><br/>Cette limitation`. Tags inside an

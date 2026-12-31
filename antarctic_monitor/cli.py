@@ -235,10 +235,9 @@ def _excel_sync(args: argparse.Namespace) -> None:
         elif sys.stdout:
             print(f"{directory}: {', '.join(result['files'])} ({result['rows']} rows)")
     except Exception as exc:
-        message = traceback.format_exception_only(exc)[-1].strip()
         if result_path:
             try:
-                result_path.write_text(json.dumps({"error": message}, ensure_ascii=False), encoding="utf-8")
+                result_path.write_text(json.dumps({"error": excel.failure_text(exc)}, ensure_ascii=False), encoding="utf-8")
             except OSError:
                 pass
         if sys.stderr:

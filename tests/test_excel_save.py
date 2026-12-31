@@ -19,6 +19,7 @@ from antarctic_monitor import cli, excel
 from antarctic_monitor.collectors.base import Context
 from antarctic_monitor.config import Settings
 from antarctic_monitor.db import Measurement, Store
+from antarctic_monitor.engine import failure_message
 from antarctic_monitor.http import FetchError
 from antarctic_monitor.i18n import render, set_language
 
@@ -238,6 +239,45 @@ def test_child_writes_the_failure_into_the_result_file(tmp_path, monkeypatch, ca
         "error": f"PermissionError: {MAIN} 파일이 열려 있어 저장하지 못했습니다",
     }
     assert "Traceback" in capsys.readouterr().err
+
+
+def _no_space(place):
+    return SimpleNamespace(total=0, used=0, free=10 * excel.MIB)
+
+
+class FullZip(zipfile.ZipFile):
+    def write(self, *args, **kwargs):
+        raise OSError(errno.ENOSPC, "No space left on device")
+
+
+def _full_sheet(*args, **kwargs):
+    raise OSError(errno.ENOSPC, "No space left on device")
+
+
+def _locked(source, target):
+    raise PermissionError(errno.EACCES, "Permission denied")
+
+
+@pytest.mark.parametrize("owner, name, broken, korean_text, english_text", [
+    (excel.shutil, "disk_usage", _no_space, "저장할 공간이 부족합니다: ", "Not enough disk space to save: "),
+    (excel, "_sheet_summary", _full_sheet, "디스크가 가득 차 ", "Could not save the Excel files because the disk is full"),
+    (xlsxwriter.workbook, "ZipFile", FullZip, "디스크가 가득 차 ", "Could not save the Excel files because the disk is full"),
+    (excel.os, "replace", _locked, f"{MAIN} 파일이 열려 있어", f"Could not save {MAIN} because the file is open"),
+], ids=["before", "sheet", "zip", "open"])
+def test_known_save_failure_is_stored_for_both_languages(
+    tmp_path, store, monkeypatch, capsys, owner, name, broken, korean_text, english_text,
+):
+    out = tmp_path / "out"
+    out.mkdir()
+    monkeypatch.setattr(cli, "load_settings", lambda: _settings(tmp_path))
+    monkeypatch.setattr(owner, name, broken)
+    with pytest.raises(SystemExit):
+        cli._excel_sync(_args(tmp_path, out / "result.json"))
+    stored = failure_message(FetchError(excel._read_result(out / "result.json")["error"]))
+    assert render(stored).startswith(korean_text)
+    set_language("en")
+    assert render(stored).startswith(english_text)
+    assert "\x1f" not in capsys.readouterr().err
 
 
 def test_child_without_a_result_file_prints_a_summary(tmp_path, store, monkeypatch, capsys):
