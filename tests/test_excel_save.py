@@ -18,7 +18,7 @@ from xlsxwriter.exceptions import FileCreateError
 from antarctic_monitor import cli, excel
 from antarctic_monitor.collectors.base import Context
 from antarctic_monitor.config import Settings
-from antarctic_monitor.db import Measurement, Store
+from antarctic_monitor.db import Measurement, Store, utcnow
 from antarctic_monitor.engine import failure_message
 from antarctic_monitor.http import FetchError
 from antarctic_monitor.i18n import render, set_language
@@ -321,8 +321,15 @@ async def test_cancelled_save_stops_the_child_before_removing_its_folder(tmp_pat
 
 
 async def test_stopped_save_is_written_again_without_new_data(tmp_path, store, monkeypatch):
+    """끝난 달의 파일은 다시 쓰지 않으므로, 쓰다 만 파일은 이번 달 것으로 만듭니다."""
+    month = utcnow().strftime("%Y-%m")
+    store.upsert_argo_listing([{
+        "platform": "1", "cycle": 3, "time": f"{month}-01T00:00:00Z", "lat": -65.0, "lon": 0.0, "data_mode": "R",
+        "position_qc": "1", "surface_temp": 1.0, "surface_salt": 34.0,
+    }])
+    store.save_argo_levels("1", 3, [{"pressure_dbar": 5.0, "depth_m": 5.0, "temp": 1.0, "salt": 34.0}])
     directory = tmp_path / "xl"
-    first = directory / MAIN
+    first = directory / excel.MAIN_FILE.format(month=month)
     script = tmp_path / "child.py"
     script.write_text(
         "import pathlib, sys, time\npathlib.Path(sys.argv[1]).write_bytes(b'x')\ntime.sleep(60)\n", encoding="utf-8",
@@ -345,7 +352,7 @@ async def test_stopped_save_is_written_again_without_new_data(tmp_path, store, m
     monkeypatch.setattr(excel, "sync_command", real)
     result = await excel.collect(_ctx(store, directory))
     assert not result.unchanged
-    assert zipfile.is_zipfile(first) and zipfile.is_zipfile(directory / ARGO)
+    assert zipfile.is_zipfile(first) and zipfile.is_zipfile(directory / excel.ARGO_FILE.format(month=month))
     assert store.kv_get("excel:stamp") == store.data_stamp()
     assert (await excel.collect(_ctx(store, directory))).unchanged
 
