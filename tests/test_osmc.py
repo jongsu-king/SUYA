@@ -266,6 +266,44 @@ async def test_collect_checks_water_against_the_stored_oisst_grid(tmp_path):
     other.close()
 
 
+def _sea():
+    """-65°까지는 바다이고 그 남쪽은 값이 없는 HYCOM 표층 격자입니다."""
+    cells = [
+        (lat / 2, float(lon), -1.0 if lat >= -130 else None)
+        for lat in range(-160, -99) for lon in range(-180, 180, 4)
+    ]
+    return grid_from_triples("hycom_temp_0", "2027-01-02T00:00:00Z", "°C", cells)
+
+
+INLAND_AIR = AIR_HEAD + (
+    "9HJF9,VOLUNTEER OBSERVING SHIPS,2026-12-31T15:00:00Z,-71.0,115.2,26.8,23.7,1010.0\n"
+    "VMIC,VOLUNTEER OBSERVING SHIPS,2026-12-31T15:00:00Z,-66.16,110.32,-1.0,-4.0,986.0\n"
+    "89001,UNKNOWN,2026-12-31T15:00:00Z,-71.0,115.2,-28.2,-32.0,1001.0\n"
+)
+
+
+def test_a_ship_report_placed_deep_inside_the_continent_is_dropped_whole():
+    """선박 9HJF9는 8°S를 지나는데 2026-12-31T15:00Z 보고 하나가 71.0°S로 들어와 기온 26.8 °C가 대륙 위 값으로 저장됐습니다.
+
+    바다에서 494 km 떨어진 자리입니다. 실제 선박 위치 15,042개는 모두 167 km 안이었습니다. 연안의 선박과 육상 관측소는 남습니다.
+    """
+    reports = osmc.read_reports(INLAND_AIR)
+    assert osmc.inland(reports, _sea()) == {("9HJF9", "2026-12-31T15:00:00Z")}
+    assert osmc.inland(reports, None) == set()
+    assert {row.dataset for row in osmc.build_rows(reports, {}, sea_grid=_sea())} == {"VMIC", "89001"}
+    assert {row.dataset for row in osmc.build_rows(reports, {})} == {"9HJF9", "VMIC", "89001"}
+
+
+async def test_collect_checks_ship_positions_against_the_stored_hycom_grid(tmp_path):
+    store = Store(tmp_path / "t.db")
+    store.save_grid(_sea())
+    fetcher, _ = _fetcher(_answers({"slp": INLAND_AIR}))
+    await osmc.collect(Context(store, fetcher, Settings()))
+    assert {row["dataset"] for row in store.iter_measurements(source="osmc")} == {"VMIC", "89001"}
+    await fetcher.aclose()
+    store.close()
+
+
 def test_weather_values_pass_a_range_check_wherever_they_come_from():
     text = AIR_HEAD + (
         "1801608,UNCREWED SURFACE VEHICLE,2026-10-12T03:43:00Z,-53.26511,-167.42737,7.2,NaN,1015.8\n"

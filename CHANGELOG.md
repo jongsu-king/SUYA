@@ -30,6 +30,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **An OSMC ship report placed deep inside the continent is dropped.** The ship 9HJF9 was passing
+  8.0°S when its report for 2026-12-31 15:00 UTC came in at 71.0°S, and 26.8 °C was stored as the air
+  temperature of a spot 494 km from the sea. A ship report more than 300 km from the nearest sea cell
+  of the stored HYCOM surface grid is now dropped whole. The other 15,042 ship positions checked were
+  all within 167 km. Rows already stored are not removed.
 - **A failed Excel save names its cause in plain words and in the chosen language.** On 2026-12-30 at
   09:47 UTC the disk filled up during a save and the source table showed `FetchError: OSError:
   [Errno 28] No space left on device`. It now says that the Excel files could not be saved because the
